@@ -120,7 +120,7 @@ Everything is written to `src/ml_semester_project/output/`.
 | `validation-predictions.parquet`, `test-predictions.parquet` | Main entry point: one row per review and run, with the review text. Written locally, not tracked in git (see the note below). |
 | `mlp-tuning-results.csv`, `mlp-tuning-summary.csv` | The nine MLP configurations, per seed and ranked |
 | `logistic-regression-tuning-*.csv`, `naive-bayes-tuning-*.csv` | The nine configurations of each classical model, per seed and ranked |
-| `random-forest-tuning-*.csv` | The five random forest configurations, per seed and ranked (written by the main entry point) |
+| `random-forest-tuning-*.csv` | The nine random forest configurations, per seed and ranked (written by the main entry point) |
 | `training-size-summary.csv` | Every model at the ten training sizes (validation) and at full size (test) |
 | `mlp-training-size-results.csv`, `mlp-training-size-summary.csv`, `mlp-training-size-predictions.parquet` | MLP accuracy for ten training fractions (validation) and at full size (test) |
 | `vocabulary-stress-results.csv`, `vocabulary-stress-summary.csv`, `vocabulary-stress-predictions.parquet` | Every model at seven levels of rare-word removal |

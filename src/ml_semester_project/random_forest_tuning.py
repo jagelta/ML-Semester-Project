@@ -20,6 +20,10 @@ TUNING_CONFIGURATIONS = (
     {**BASE_PARAMS, "max_depth": 60},
     {**BASE_PARAMS, "min_samples_leaf": 1},
     {**BASE_PARAMS, "min_samples_leaf": 5},
+    {**BASE_PARAMS, "max_depth": 30},
+    {**BASE_PARAMS, "max_depth": 80},
+    {**BASE_PARAMS, "min_samples_leaf": 3},
+    {**BASE_PARAMS, "min_samples_leaf": 10},
 )
 
 
