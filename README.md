@@ -10,18 +10,28 @@ The two labeled splits are included in `src/ml_semester_project/data/`, with
 
 ## Reproduce the experiments
 
-Use Python 3.13 and [uv](https://docs.astral.sh/uv/) from the repository root.
-Package versions are pinned in [uv.lock](uv.lock).
+From the repository root, create a Python 3.13 virtual environment and install
+the project with the versions pinned in [requirements.txt](requirements.txt).
 
 ```bash
-uv sync
-uv run python -m ml_semester_project.classical_tuning
-uv run python -m ml_semester_project.mlp_tuning
-uv run ml-semester-project
-uv run python -m ml_semester_project.training_size_summary
-uv run python -m ml_semester_project.vocabulary_stress
-uv run python -m ml_semester_project.ngram_ablation
-uv run python -m ml_semester_project.error_analysis
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt -e .
+```
+
+On Windows, use `py -3.13 -m venv .venv` and
+`.\.venv\Scripts\Activate.ps1` in PowerShell to create and activate the environment.
+
+Run the experiments from the activated environment.
+
+```bash
+python -m ml_semester_project.classical_tuning
+python -m ml_semester_project.mlp_tuning
+python -m ml_semester_project
+python -m ml_semester_project.training_size_summary
+python -m ml_semester_project.vocabulary_stress
+python -m ml_semester_project.ngram_ablation
+python -m ml_semester_project.error_analysis
 ```
 
 The main command tunes the random forest and uses the saved validation winners
@@ -30,7 +40,7 @@ commands reproduce those searches. Runs write to
 [`src/ml_semester_project/output/`](src/ml_semester_project/output/), overwriting
 the result files they generate.
 
-Run the tests with `uv run python -m unittest discover -s tests -t tests`.
+Run the tests with `python -m unittest discover -s tests -t tests`.
 
 ## Experiment decisions and results
 

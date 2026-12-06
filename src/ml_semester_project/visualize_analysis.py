@@ -721,8 +721,8 @@ def main() -> None:
         print(f"Saved {path}")
     if paths and not any(path.suffix == ".png" for path in paths):
         print(
-            "Only HTML figures were saved. For PNG and PDF, run with: "
-            "uv run --with vl-convert-python python -m ml_semester_project.visualize_analysis"
+            "Only HTML figures were saved. To enable PNG and PDF, install the "
+            "optional exporter with `python -m pip install vl-convert-python`."
         )
 
 

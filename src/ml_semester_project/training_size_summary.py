@@ -33,7 +33,7 @@ def main() -> None:
     missing = [path.name for path in paths if not path.exists()]
     if missing:
         raise SystemExit(
-            f"{', '.join(missing)} not found. Run `uv run ml-semester-project` first."
+            f"{', '.join(missing)} not found. Run `python -m ml_semester_project` first."
         )
     results = pd.concat([pd.read_csv(path) for path in paths], ignore_index=True)
     summary = summarize_training_size(results)

@@ -1,6 +1,6 @@
 """Confidence intervals and paired comparisons from saved predictions.
 
-    uv run python -m ml_semester_project.uncertainty_report
+    python -m ml_semester_project.uncertainty_report
 
 reads ``output/test-predictions.parquet`` (written by the main run) and writes
 
@@ -11,7 +11,7 @@ reads ``output/test-predictions.parquet`` (written by the main run) and writes
 Other prediction files work too. For example, the n-gram ablation compares
 feature sets inside each model:
 
-    uv run python -m ml_semester_project.uncertainty_report \\
+    python -m ml_semester_project.uncertainty_report \\
         --predictions ngram-ablation-predictions.parquet \\
         --compare features --group model_name
 
@@ -63,7 +63,7 @@ def main() -> None:
     path = OUTPUT_DIR / arguments.predictions
     if not path.exists():
         raise SystemExit(
-            f"{path} does not exist. Run `uv run ml-semester-project` first, or "
+            f"{path} does not exist. Run `python -m ml_semester_project` first, or "
             "pass --predictions with the name of a file in output/."
         )
 

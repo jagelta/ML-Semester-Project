@@ -3,10 +3,12 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
 .DS_Store
 
 # Per-review predictions of the main entry point. They repeat the review text in
 # every row and pass GitHub's 100 MB file limit as soon as two models run.
-# `uv run ml-semester-project` regenerates them.
+# `python -m ml_semester_project` regenerates them.
 src/ml_semester_project/output/validation-predictions.parquet
 src/ml_semester_project/output/test-predictions.parquet

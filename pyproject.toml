@@ -19,5 +19,27 @@ dependencies = [
 ml-semester-project = "ml_semester_project:main"
 
 [build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
-build-backend = "uv_build"
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["ml_semester_project", "ml_semester_project.models"]
+
+[tool.setuptools.package-data]
+ml_semester_project = [
+    "data/*.parquet",
+    "output/*.csv",
+    "output/*.html",
+    "output/*.json",
+    "output/*.parquet",
+    "output/figures/*.html",
+    "output/figures/*.pdf",
+    "output/figures/*.png",
+]
+
+[tool.setuptools.exclude-package-data]
+ml_semester_project = [
+    "output/test-predictions.parquet",
+    "output/validation-predictions.parquet",
+]
