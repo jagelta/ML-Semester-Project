@@ -155,10 +155,11 @@ command.
 
 ## Results
 
-The saved full-size test scores use the overlap-filtered training pool. Mean
-accuracy is averaged over the three seeds. SD measures variation across seeds
-in percentage points. The bootstrap intervals measure uncertainty across test
-reviews and use the same resampled reviews when comparing models.
+These results come from a full rerun of `refactor` at `c8eefb9` using the
+overlap-filtered training pool. Mean accuracy is averaged over three seeds.
+SD measures variation across seeds in percentage points. The bootstrap
+intervals measure uncertainty across test reviews and use the same resampled
+reviews when comparing models.
 
 | Model | Selected settings | Mean accuracy | SD |
 | --- | --- | ---: | ---: |
@@ -246,14 +247,14 @@ Register the function in `MODEL_RUNNERS` and add its name to
 
 The [run manifest](src/ml_semester_project/output/run-manifest.json) records
 dataset checksums, split sizes, seeds, model settings, and library versions.
-The saved results use Python 3.13.5, scikit-learn 1.9.1, NumPy 2.5.4,
-pandas 3.1.1, SciPy 1.18.1, PyArrow 26.0.1, and Altair 6.3.0. The archived
-manifest identifies base commit `433776e` with a modified working tree.
-The overlap filter was part of that run.
+The rerun used Python 3.13.5, scikit-learn 1.9.1, NumPy 2.5.4, pandas 3.1.1,
+SciPy 1.18.1, PyArrow 26.0.1, and Altair 6.3.0. The manifest records the Git
+state after the run wrote its tracked outputs.
 
-Elapsed times vary by machine. Fresh logistic regression, Naive Bayes, and MLP
-tuning reports record classifier fitting time in `fit_seconds`. The archived
-values for those models also include vectorizer fitting.
+Elapsed times vary by machine. In the tuning reports, `fit_seconds` measures
+classifier fitting time. The shuffled-label check permutes the fitting labels
+with each listed seed and scores predictions against the original validation
+labels.
 
 ## Assistance disclosure
 
