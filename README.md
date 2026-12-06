@@ -2,10 +2,13 @@
 
 CSCI-B 555, Fall 2026 · Team 1
 
-Which text model stays reliable when the training set shrinks or the vocabulary
-changes? We compare majority class and nearest centroid as baselines, logistic
-regression, a multilayer perceptron (MLP), multinomial Naive Bayes, and a random
-forest as the optional extension.
+**Research question.** Which text model remains most reliable when training data
+shrink or the vocabulary changes?
+
+**Models compared.** Two baselines (majority class and nearest centroid),
+logistic regression, an MLP with one to three hidden layers, Naive Bayes, and a
+random forest as the optional extension. All of them plug into one experiment
+harness, so they share the data split, the seeds, and the metrics.
 
 ## Team responsibilities
 
