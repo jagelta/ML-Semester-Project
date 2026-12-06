@@ -1,8 +1,9 @@
 # All six models: merged code and full re-run
 
 Notes for the merge and the re-run of every experiment (Erik Vera). Written on
-December 5, 2026. Every number below is read from the files in
-`src/ml_semester_project/output/`.
+December 5, 2026. The tables below describe the original run. The
+[current results](../README.md#results) come from the rerun after filtering
+exact review overlaps.
 
 ## 1. What was merged
 

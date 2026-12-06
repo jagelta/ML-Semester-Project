@@ -27,12 +27,12 @@ configuration `plain_text`. The two labeled files are stored in
   (checked on November 18, 2026). The `unsupervised` split is not used.
 - Known properties of the data: 96 training reviews and 199 test reviews repeat
   a text that appears earlier in the same file, and 123 test reviews have an
-  identical copy in the training file (always with the same label). We keep the
-  standard files unchanged; this affects at most 0.5% of the test set.
-- According to the dataset README, the training and test files contain reviews
-  of different movies. Our validation set is a random part of the training file,
-  so it shares movies with the training reviews. Validation accuracy is therefore
-  a little higher than test accuracy.
+  identical copy in the training file. The runner removes all 123 matching
+  training rows before tuning or fitting. It keeps the original test reviews
+  and review IDs. After the validation split, 22 rows matching validation text
+  are removed from the fitting pool.
+- The dataset authors split training and test by movie. The harness splits
+  training and validation by review, so those partitions may share movies.
 
 Citation:
 
@@ -65,23 +65,24 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt && pip install -e .
 ```
 
-Versions used for the saved results: Python 3.13.18, scikit-learn 1.9.1,
+Versions used for the saved results: Python 3.13.5, scikit-learn 1.9.1,
 NumPy 2.5.4, pandas 3.1.1, SciPy 1.18.1, PyArrow 26.0.1, Altair 6.3.0.
 
 ## Experimental protocol
 
 | Decision | Setting |
 | --- | --- |
-| Primary metric | Accuracy (every partition is balanced, so chance is 0.5). Macro precision, recall, F1, and the confusion matrix are saved too. |
-| Validation set | Stratified 10% of the training file, `split_seed = 420` (22,500 training reviews, 2,500 validation reviews) |
-| Test set | The separate test file. It is used for final reporting only, never for tuning. |
+| Primary metric | Accuracy. The test set is balanced, so chance is 0.5. Macro precision, recall, F1, and the confusion matrix are saved too. |
+| Validation set | Stratified 10% of the filtered training file, `split_seed = 420` (22,367 training reviews, 2,488 validation reviews) |
+| Test set | The separate test file is used for held-out evaluation. Its text is also used to detect exact overlaps before tuning. |
 | Repeat seeds | 420, 421, 422. Results are reported as mean ± sample standard deviation over the three runs. |
 | Reference setting | Full training data, unchanged review text, unigram features, each model's selected hyperparameters |
 | One factor at a time | Every experiment changes one thing from the reference setting. |
-| Tuning | Hyperparameters are selected once, on validation data at the reference setting, and reused in every experiment. |
+| Tuning | Nine settings per tuned model, ranked by mean validation accuracy over the three seeds. The selected settings are reused across the experiments. |
 
-For validation results a model trains on the 22,500-review partition. For test
-results it trains on all 25,000 training reviews.
+At full size, validation models train on 22,367 filtered reviews. Final test
+models train on all 24,877 eligible training reviews and score all 25,000 test
+reviews.
 
 ## Running the experiments
 
@@ -112,7 +113,19 @@ project dependencies) it also writes PNG and PDF files for slides and LaTeX.
 
 ## Results
 
-Everything is written to `src/ml_semester_project/output/`.
+The archived results in [`src/ml_semester_project/output/`](src/ml_semester_project/output/)
+are from the rerun after filtering exact review overlaps. The test accuracies
+below are means over seeds 420, 421, and 422.
+
+| Model | Selected setting | Test accuracy |
+| --- | --- | ---: |
+| MLP | One hidden layer of 32 units, learning rate 0.001, L2 penalty 0.0001 | 88.34% |
+| Logistic regression | C = 10 | 88.19% |
+| Random forest | Maximum depth 80, minimum 2 samples per leaf, 100 trees | 83.83% |
+| Naive Bayes | Alpha = 1 | 81.56% |
+| Nearest centroid | No tuning | 80.48% |
+| Majority class | No tuning | 50.00% |
+
 
 | Files | Content |
 | --- | --- |
@@ -126,7 +139,9 @@ Everything is written to `src/ml_semester_project/output/`.
 | `vocabulary-stress-results.csv`, `vocabulary-stress-summary.csv`, `vocabulary-stress-predictions.parquet` | Every model at seven levels of rare-word removal |
 | `ngram-ablation-results.csv`, `ngram-ablation-summary.csv`, `ngram-ablation-predictions.parquet` | Every model with unigram and with unigram+bigram features |
 | `error-analysis-groups.csv`, `error-analysis-examples.csv` | Error rates by negation, rare words, and mixed polarity; representative errors |
-| `run-manifest.json` | Main entry point: data checksums and checks, package versions, git commit, plan, rows per training size, run time |
+| `run-manifest.json` | Data checksums, overlap checks, package versions, source state, plan, model settings, and run time |
+| `dataset-audit.json`, `shuffled-label-sanity.csv` | Split and overlap counts, and validation scores from a shuffled-label check |
+| `bigram-model-*.csv` | Bootstrap intervals and paired comparisons between models with unigrams plus bigrams |
 | `*-accuracy-intervals.csv`, `*-paired-differences.csv` | Bootstrap 95% intervals and paired differences (from `uncertainty_report`): `test`, `validation` (by training size), `vocabulary-stress`, `ngram-ablation` |
 | `figures/` | One figure per result, as HTML, PNG, and PDF |
 
@@ -149,9 +164,10 @@ nearest-centroid baseline are explained in
 Logistic regression, Naive Bayes, and the results of the five models before the
 random forest are in
 [`docs/classical-models-experiments.md`](docs/classical-models-experiments.md).
-The merge of all six models, the full re-run of December 5, 2026, and the
-current result tables are in
-[`docs/all-models-rerun.md`](docs/all-models-rerun.md).
+Erik's original six-model merge and run are documented in
+[`docs/all-models-rerun.md`](docs/all-models-rerun.md). The learning-curve HTML
+files directly under `output/` are also historical. The current training-size
+chart is in `output/figures/training-size-all-models.html`.
 
 ## Repository layout
 
@@ -220,7 +236,9 @@ def run_model(training_data, evaluation_data, seed, features: FeatureConfig = RE
 - Each run of the main entry point writes `output/run-manifest.json` with the
   data checksums, package versions, git commit, plan, and run time, so a result
   file can be traced to the code and data that produced it.
-- Every result file and figure was produced on December 5, 2026 on one 2-core
-  Linux machine, from commit `96b08d4`, with the six models. On another
-  processor the logistic regression results can differ by a few reviews
-  (see `docs/all-models-rerun.md`, section 4).
+- The current archive was produced on December 5, 2026 (US Eastern time) on
+  Apple Silicon. The manifest records `433776e` with uncommitted changes
+  because the deduplication code was in the working tree at run time. The
+  selected settings used for that run are now recorded in the model modules.
+  On another processor, logistic regression predictions can differ on a few
+  reviews (see `docs/all-models-rerun.md`, section 4).

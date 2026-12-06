@@ -14,6 +14,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 
+from .data_checks import exclude_review_overlaps
 from .features import FeatureConfig
 from .models.control import run_model as run_control_model
 from .models.logistic_regression import run_model as run_logistic_regression
@@ -88,13 +89,18 @@ def build_experiment_configs(plan: ExperimentPlan) -> list[ExperimentConfig]:
 def _split_training_data(
     data: pd.DataFrame,
     plan: ExperimentPlan,
+    *,
+    exclude_overlaps: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    return train_test_split(
+    pool, validation = train_test_split(
         data,
         test_size=plan.validation_fraction,
         random_state=plan.split_seed,
         stratify=data["label"],
     )
+    if exclude_overlaps:
+        pool = exclude_review_overlaps(pool, validation["text"])
+    return pool, validation
 
 
 def _stratified_training_subset(
@@ -311,7 +317,7 @@ def run_final_test_evaluations(
     return run_sweep(
         configs,
         plan,
-        training_data,
+        exclude_review_overlaps(training_data, test_data["text"]),
         test_data,
         evaluation_set="test",
         split_seed=None,

@@ -311,8 +311,7 @@ def training_size_chart(summary: pd.DataFrame) -> alt.TopLevelMixin:
         (line + spread + points + values).properties(
             title=alt.Title(
                 "MLP accuracy by training-set size",
-                subtitle="Validation: trained on a share of 22,500 reviews. "
-                "Test: trained on all 25,000",
+                subtitle="Validation uses training subsets. Test uses the full training pool.",
             ),
             width=440,
             height=280,
@@ -377,7 +376,7 @@ def all_models_training_size_chart(
         (lines + spread + points).properties(
             title=alt.Title(
                 "Accuracy by training-set size, all models",
-                subtitle="Validation set, trained on a share of 22,500 reviews."
+                subtitle="Validation set, evaluated at each training fraction."
                 + baseline_note,
             ),
             width=440,

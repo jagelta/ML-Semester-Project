@@ -2,6 +2,7 @@ from functools import partial
 import time
 
 from . import experiment_support
+from .data_checks import check_reviews, exclude_review_overlaps, overlap_with_training
 from .experiment_runner import (
     EXPERIMENT_PLAN,
     MODEL_RUNNERS,
@@ -29,6 +30,14 @@ def main() -> None:
     test_data = experiment_support.load_reviews("test")
     # Stop before the long run if a table is broken (missing text, odd labels).
     data_summary = check_datasets(training_data, test_data)
+    raw_training_rows = len(training_data)
+    training_data = exclude_review_overlaps(training_data, test_data["text"])
+    removed = raw_training_rows - len(training_data)
+    data_summary["test_reviews_also_in_raw_train"] = data_summary["test_reviews_also_in_train"]
+    data_summary["test_reviews_also_in_train"] = overlap_with_training(training_data, test_data)
+    data_summary["training_rows_removed_for_test_overlap"] = removed
+    data_summary["train_after_filtering"] = check_reviews(training_data, "filtered train")
+    print(f"Removed {removed:,} training rows with exact matches in the test file.", flush=True)
 
     model_settings: dict[str, object] = {
         "logistic_regression": {**LR_TRAINING_SETTINGS, **LR_SELECTED_PARAMS},

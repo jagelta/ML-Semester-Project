@@ -47,7 +47,7 @@ TUNING_CONFIGURATIONS: tuple[dict[str, Any], ...] = tuple(
 # The configuration with the best mean validation accuracy in
 # output/logistic-regression-tuning-summary.csv. Re-run
 # `python -m ml_semester_project.classical_tuning` to reproduce it.
-SELECTED_PARAMS: dict[str, Any] = {"C": 3.0}
+SELECTED_PARAMS: dict[str, Any] = {"C": 10.0}
 
 
 def fit_model(

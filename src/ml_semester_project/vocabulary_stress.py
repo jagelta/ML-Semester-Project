@@ -30,6 +30,7 @@ import time
 
 import pandas as pd
 
+from .data_checks import exclude_review_overlaps
 from .experiment_runner import (
     EXPERIMENT_PLAN,
     ExperimentConfig,
@@ -172,6 +173,7 @@ def run_vocabulary_stress(
     evaluation_sets: tuple[str, ...] = EVALUATION_SETS,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Run every model at every severity level, on validation and then on test."""
+    training_data = exclude_review_overlaps(training_data, test_data["text"])
     result_rows = []
     prediction_frames = []
     for evaluation_set in evaluation_sets:
@@ -202,7 +204,9 @@ def run_vocabulary_stress(
                     if predictions is not None:
                         prediction_frames.append(
                             compact_predictions(
-                                predictions, min_document_frequency=level
+                                predictions,
+                                min_document_frequency=level,
+                                test_overlaps_filtered=True,
                             )
                         )
                     print(

@@ -1,10 +1,7 @@
 """Checks that the review tables are what the experiments assume they are.
 
-The harness assumes that every review has text and a label of 0 (negative) or 1
-(positive), and that the two classes are balanced, so that a model which always
-answers the same class scores 50% accuracy. ``check_reviews`` tests this in code
-instead of leaving it as a sentence in the README, and it also counts exact
-duplicate reviews, which are not errors but are worth knowing about.
+Each review needs text and a binary sentiment label. The checks also report
+class balance and exact duplicate texts.
 """
 
 import pandas as pd
@@ -52,6 +49,12 @@ def check_reviews(reviews: pd.DataFrame, name: str = "reviews") -> dict[str, obj
         "balanced": class_counts[0] == class_counts[1],
         "duplicate_texts_within": int(reviews["text"].duplicated().sum()),
     }
+
+
+def exclude_review_overlaps(
+    training_data: pd.DataFrame, evaluation_text: pd.Series
+) -> pd.DataFrame:
+    return training_data.loc[~training_data["text"].isin(evaluation_text)]
 
 
 def overlap_with_training(

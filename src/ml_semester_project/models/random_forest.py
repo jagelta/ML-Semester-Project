@@ -10,7 +10,7 @@ TRAINING_SETTINGS = {
     "max_features": "sqrt",
     "n_jobs": -1,
 }
-SELECTED_PARAMS = {"max_depth": 40, "min_samples_leaf": 2}
+SELECTED_PARAMS = {"max_depth": 80, "min_samples_leaf": 2}
 
 
 def build_classifier(

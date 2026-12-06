@@ -41,11 +41,9 @@ TUNING_CONFIGURATIONS: tuple[dict[str, Any], ...] = tuple(
 )
 
 # The configuration with the best mean validation accuracy in
-# output/naive-bayes-tuning-summary.csv. It is the smallest value tried, but the
-# five values from 0.01 to 1 are within 0.2 points of each other, far less than
-# the sampling error of 2,500 validation reviews. Re-run
+# output/naive-bayes-tuning-summary.csv. Re-run
 # `python -m ml_semester_project.classical_tuning` to reproduce it.
-SELECTED_PARAMS: dict[str, Any] = {"alpha": 0.01}
+SELECTED_PARAMS: dict[str, Any] = {"alpha": 1.0}
 
 
 def fit_model(

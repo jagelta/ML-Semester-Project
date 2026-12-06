@@ -9,11 +9,11 @@ get a comparable tuning budget:
 
 * nine configurations per model, written down in the model module before any of
   them is scored;
-* each is trained on the harness training partition (90% of the training file)
+* each is trained on the harness training partition (90% of eligible reviews)
   with every repeat seed and scored on the harness validation partition;
 * the highest mean validation accuracy wins, and a tie goes to the configuration
   listed first;
-* the test file is never opened here.
+* test text is used only to exclude exact overlaps from the training file.
 """
 
 import time
@@ -31,7 +31,7 @@ from .experiment_runner import (
     _split_training_data,
     _stratified_training_subset,
 )
-from .experiment_support import PRIMARY_METRIC, load_reviews, save_table, summarize
+from .experiment_support import PRIMARY_METRIC, load_training_reviews, save_table, summarize
 from .features import REFERENCE_FEATURES
 from .models import logistic_regression, naive_bayes
 
@@ -138,7 +138,7 @@ def selected_configuration(model_name: str, summary: pd.DataFrame) -> dict[str, 
 
 
 def main() -> None:
-    training_data = load_reviews("train")
+    training_data = load_training_reviews()
     for model_name, (module, _) in CLASSICAL_MODELS.items():
         results = run_tuning(model_name, training_data)
         summary = summarize_tuning(results)
