@@ -3,6 +3,7 @@
 Install vl-convert-python to enable static exports.
 """
 
+from functools import partial
 from pathlib import Path
 
 import altair as alt
@@ -310,10 +311,12 @@ def training_size_chart(summary: pd.DataFrame) -> alt.TopLevelMixin:
 
 def all_models_training_size_chart(
     summary: pd.DataFrame,
+    *,
+    evaluation_set: str = "validation",
 ) -> alt.TopLevelMixin | None:
-    """Validation accuracy of every model against the number of training reviews."""
+    """Accuracy at each training size on one evaluation set."""
     data = _label_models(_with_error_bars(summary, "accuracy"))
-    data = data.loc[data["evaluation_set"].eq("validation")]
+    data = data.loc[data["evaluation_set"].eq(evaluation_set)]
     baseline = data.loc[data["model_name"].eq("control"), "accuracy_mean"]
     baseline_note = (
         f" The majority baseline stays at {baseline.mean():.3f}."
@@ -365,7 +368,7 @@ def all_models_training_size_chart(
         (lines + spread + points).properties(
             title=alt.Title(
                 "Accuracy by training-set size, all models",
-                subtitle="Validation set, evaluated at each training fraction."
+                subtitle=f"{EVALUATION_LABELS[evaluation_set]}, evaluated at each training fraction."
                 + baseline_note,
             ),
             width=440,
@@ -694,6 +697,11 @@ def save_analysis_figures() -> list[Path]:
         ("mlp-tuning", "mlp-tuning-summary.csv", tuning_chart),
         ("mlp-training-size", "mlp-training-size-summary.csv", training_size_chart),
         ("training-size-all-models", "training-size-summary.csv", all_models_training_size_chart),
+        (
+            "training-size-test-all-models",
+            "training-size-summary.csv",
+            partial(all_models_training_size_chart, evaluation_set="test"),
+        ),
         ("vocabulary-stress", "vocabulary-stress-summary.csv", vocabulary_stress_chart),
         ("ngram-ablation", "ngram-ablation-summary.csv", ngram_ablation_chart),
     )

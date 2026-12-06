@@ -71,12 +71,17 @@ def main() -> None:
         index=False,
     )
 
-    test_results, test_predictions = run_final_test_evaluations(
+    test_fractions = tuple(dict.fromkeys((*EXPERIMENT_PLAN.training_fractions, 1.0)))
+    print("Evaluating all training sizes on the held-out test set.", flush=True)
+    test_sweep, test_predictions = run_final_test_evaluations(
         training_data,
         test_data,
         EXPERIMENT_PLAN,
         runner_overrides=runner_overrides,
+        training_fractions=test_fractions,
     )
+    test_results = test_sweep.loc[test_sweep["train_fraction"].eq(1.0)]
+    test_sweep.to_csv(results_dir / "test-training-size-results.csv", index=False)
     test_results.to_csv(results_dir / "test-results.csv", index=False)
     test_predictions.to_parquet(
         results_dir / "test-predictions.parquet",
@@ -97,18 +102,20 @@ def main() -> None:
             data_summary,
             runtime_seconds=time.perf_counter() - started,
             model_settings=model_settings,
+            test_training_fractions=test_fractions,
         ),
         results_dir / "run-manifest.json",
     )
 
-    skipped_runs = (test_results["status"] == "not_implemented").sum()
-    completed_runs = len(test_results) - skipped_runs
+    skipped_runs = test_sweep["status"].eq("not_implemented").sum()
+    completed_runs = len(test_sweep) - skipped_runs
     print(
         f"Test evaluation finished for {completed_runs} model runs; "
         f"skipped {skipped_runs} unimplemented models."
     )
     print(f"Saved validation results to {results_dir / 'validation-results.csv'}")
     print(f"Saved test results to {results_dir / 'test-results.csv'}")
+    print(f"Saved test training-size results to {results_dir / 'test-training-size-results.csv'}")
     print(f"Saved run manifest to {manifest_path}")
     for chart_path in chart_paths:
         print(f"Saved chart to {chart_path}")

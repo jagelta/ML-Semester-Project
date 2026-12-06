@@ -114,7 +114,7 @@ reviews. [Experiment runner](src/ml_semester_project/experiment_runner.py) ·
 
 | Experiment | Design |
 | --- | --- |
-| Training set size | Sweep 10% through 100% of the fitting pool in 10-point steps on validation. Use the full eligible training pool for final test scores. |
+| Training set size | Sweep 10% through 100% in 10-point steps. Fit on fractions of the 22,367-row pool for validation and fractions of the 24,877 eligible reviews for test. Score each run on its entire evaluation set. |
 | Vocabulary stress | Remove words found in fewer than 10, 30, 100, 300, 1,000, or 3,000 training reviews. Apply the same cutoff to fitting and evaluation text, then retrain. The original text is the reference at level 1. |
 | Feature ablation | Compare unigrams with unigrams plus bigrams at the reference training size and model settings. |
 | Error analysis | Compare error rates by negation, rare words, and mixed polarity. Inspect representative errors from those groups. |
@@ -133,8 +133,8 @@ in the [output directory](src/ml_semester_project/output/).
 | --- | --- | --- |
 | Tune logistic regression and Naive Bayes | `uv run python -m ml_semester_project.classical_tuning` | Validation only |
 | Tune the MLP | `uv run python -m ml_semester_project.mlp_tuning` | Validation only |
-| Tune the random forest, sweep training sizes, and run the final test | `uv run ml-semester-project` | All models |
-| Summarize training sizes | `uv run python -m ml_semester_project.training_size_summary` | Uses the main run's validation and test results |
+| Tune the random forest and sweep training sizes on validation and test | `uv run ml-semester-project` | All models |
+| Summarize training sizes | `uv run python -m ml_semester_project.training_size_summary` | Uses both sweeps from the main run |
 | Run the MLP-only training-size sweep | `uv run python -m ml_semester_project.mlp_training_size` | Saves separate MLP results |
 | Run the vocabulary stress test | `uv run python -m ml_semester_project.vocabulary_stress` | All models |
 | Run the unigram and bigram comparison | `uv run python -m ml_semester_project.ngram_ablation` | All models |
@@ -155,7 +155,7 @@ command.
 
 ## Results
 
-These results come from a full rerun of `refactor` at `c8eefb9` using the
+The full-size results come from a rerun of `refactor` at `c8eefb9` using the
 overlap-filtered training pool. Mean accuracy is averaged over three seeds.
 SD measures variation across seeds in percentage points. The bootstrap
 intervals measure uncertainty across test reviews and use the same resampled
@@ -173,10 +173,14 @@ reviews when comparing models.
 On this test set, the MLP leads logistic regression by 0.14 percentage points.
 The paired 95% interval includes zero. [Paired test comparisons](src/ml_semester_project/output/test-paired-differences.csv)
 
+At 10% of the eligible training pool (2,488 fitting reviews), logistic
+regression led at 85.34% test accuracy and the MLP scored 83.35%. The held-out
+sweep scored all 25,000 test reviews at every training fraction. [Test learning curve](src/ml_semester_project/output/figures/training-size-test-all-models.html)
+
 | Output | What it contains |
 | --- | --- |
-| [Validation runs](src/ml_semester_project/output/validation-results.csv) and [test runs](src/ml_semester_project/output/test-results.csv) | Metrics and confusion matrices for each model, training size, and seed |
-| [Training-size summary](src/ml_semester_project/output/training-size-summary.csv) and [learning curves](src/ml_semester_project/output/figures/training-size-all-models.html) | Accuracy as the fitting pool grows |
+| [Validation sweep](src/ml_semester_project/output/validation-results.csv), [test sweep](src/ml_semester_project/output/test-training-size-results.csv), and [full-size test runs](src/ml_semester_project/output/test-results.csv) | Metrics and confusion matrices for each run |
+| [Training-size summary](src/ml_semester_project/output/training-size-summary.csv) and learning curves for [validation](src/ml_semester_project/output/figures/training-size-all-models.html) and [test](src/ml_semester_project/output/figures/training-size-test-all-models.html) | Accuracy as the fitting pool grows |
 | [Logistic regression](src/ml_semester_project/output/logistic-regression-tuning-summary.csv), [Naive Bayes](src/ml_semester_project/output/naive-bayes-tuning-summary.csv), [MLP](src/ml_semester_project/output/mlp-tuning-summary.csv), and [random forest](src/ml_semester_project/output/random-forest-tuning-summary.csv) tuning | Validation scores and selected configurations |
 | [MLP-only training sizes](src/ml_semester_project/output/mlp-training-size-summary.csv) | The standalone MLP sweep |
 | [Vocabulary stress](src/ml_semester_project/output/vocabulary-stress-summary.csv) and [n-gram ablation](src/ml_semester_project/output/ngram-ablation-summary.csv) | Accuracy by condition, prediction change rates under stress, and gains from bigrams |
@@ -190,9 +194,9 @@ scores across seeds. The output directory also contains bootstrap reports for
 validation by training size, vocabulary stress, and n-gram ablation, plus
 Parquet predictions from the stress test, ablation, and MLP-only sweep.
 
-The main run writes `validation-predictions.parquet` and
-`test-predictions.parquet` locally. They repeat the full review text for each run
-and are excluded from Git because of their size.
+The main run writes `validation-predictions.parquet` for the validation sweep
+and `test-predictions.parquet` for the full-size test runs. They repeat the
+review text for each run and are excluded from Git because of their size.
 
 ## Repository layout
 

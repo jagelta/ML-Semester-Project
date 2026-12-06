@@ -76,6 +76,8 @@ def build_manifest(
     data_summary: dict[str, object],
     runtime_seconds: float | None = None,
     model_settings: dict[str, object] | None = None,
+    *,
+    test_training_fractions: tuple[float, ...] = (1.0,),
 ) -> dict[str, object]:
     """Collect the facts needed to repeat or audit one run of the experiments."""
     train_pool, validation_data = _split_training_data(training_data, plan)
@@ -109,6 +111,10 @@ def build_manifest(
                 for fraction in plan.training_fractions
             },
             "final_test_training_rows": len(training_data),
+            "test_training_rows_by_fraction": {
+                str(fraction): training_subset_size(len(training_data), fraction)
+                for fraction in test_training_fractions
+            },
         },
         "features": asdict(REFERENCE_FEATURES),
         "experiments": {

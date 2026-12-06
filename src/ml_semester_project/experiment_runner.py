@@ -1,5 +1,5 @@
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import inspect
 import json
 
@@ -156,6 +156,7 @@ def run_experiment(
     features: FeatureConfig | None = None,
     *,
     runner: ModelRunner | None = None,
+    retain_predictions: bool = True,
 ) -> tuple[dict[str, object], pd.DataFrame | None]:
     if runner is None:
         runner = MODEL_RUNNERS.get(config.model_name)
@@ -195,14 +196,16 @@ def run_experiment(
         )
 
     actual = evaluation_data["label"].to_numpy()
-    prediction_rows = (
-        evaluation_data[["review_id", "text", "label"]]
-        .rename(columns={"label": "true_label"})
-        .assign(
-            **{"validation_fraction": None, **run_details},
-            predicted_label=predictions,
-        )[PREDICTION_COLUMNS]
-    )
+    prediction_rows = None
+    if retain_predictions:
+        prediction_rows = (
+            evaluation_data[["review_id", "text", "label"]]
+            .rename(columns={"label": "true_label"})
+            .assign(
+                **{"validation_fraction": None, **run_details},
+                predicted_label=predictions,
+            )[PREDICTION_COLUMNS]
+        )
 
     return (
         {
@@ -235,6 +238,7 @@ def run_sweep(
     features: FeatureConfig | None = None,
     *,
     runner_overrides: Mapping[str, ModelRunner] | None = None,
+    prediction_fractions: tuple[float, ...] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     overrides = runner_overrides or {}
     runs = [
@@ -247,6 +251,9 @@ def run_sweep(
             split_seed,
             features,
             runner=overrides.get(config.model_name),
+            retain_predictions=(
+                prediction_fractions is None or config.train_fraction in prediction_fractions
+            ),
         )
         for config in configs
     ]
@@ -288,12 +295,10 @@ def run_final_test_evaluations(
     plan: ExperimentPlan,
     *,
     runner_overrides: Mapping[str, ModelRunner] | None = None,
+    training_fractions: tuple[float, ...] = (1.0,),
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    configs = [
-        ExperimentConfig(model_name=model_name, train_fraction=1.0, seed=seed)
-        for model_name in plan.model_names
-        for seed in plan.repeat_seeds
-    ]
+    """Return held-out metrics for each requested size and full-size predictions."""
+    configs = build_experiment_configs(replace(plan, training_fractions=training_fractions))
     return run_sweep(
         configs,
         plan,
@@ -302,4 +307,5 @@ def run_final_test_evaluations(
         evaluation_set="test",
         split_seed=None,
         runner_overrides=runner_overrides,
+        prediction_fractions=(1.0,),
     )
