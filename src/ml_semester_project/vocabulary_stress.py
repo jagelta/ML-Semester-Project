@@ -1,69 +1,43 @@
-"""Vocabulary stress test: remove rare words from the reviews, retrain, and evaluate.
+"""Retrain and score models after removing infrequent words from both splits.
 
-Run with:
-
-    uv run python -m ml_semester_project.vocabulary_stress
-
-Question it answers: how well can each model learn when rare words are absent
-from the data? The change is applied to BOTH the training and the evaluation
-reviews, and every model is retrained at every severity level (the "training and
-test data" setting of the project guidelines).
-
-How it works:
-
-* A word is "rare" at level k if it appears in fewer than k training reviews.
-  Level 1 is the reference condition: nothing is removed.
-* Rare words are deleted from the review text itself, before any model sees it.
-  The models keep their normal ``run_model(training_data, evaluation_data, seed)``
-  interface, so every registered model is stressed in exactly the same way.
-* Document frequencies are counted on the training partition only. A word that
-  appears only in evaluation reviews has frequency zero and is removed as well.
-* Everything else stays at the reference setting: full training data, unigram
-  features, and each model's selected hyperparameters.
+Learn document frequencies on the training split. At level 1, use the original
+reviews as the reference, including words that appear only in evaluation.
+Comparison fields are blank for groups without a reference.
 """
 
 from collections import Counter
 from collections.abc import Iterable
 from collections.abc import Set as AbstractSet
+from itertools import combinations
 import re
-import time
 
 import pandas as pd
 
 from .data_checks import exclude_review_overlaps
-from .experiment_runner import (
-    EXPERIMENT_PLAN,
-    ExperimentConfig,
-    ExperimentPlan,
-    run_experiment,
-)
+from .experiment_runner import EXPERIMENT_PLAN, ExperimentPlan
 from .experiment_support import (
     EVALUATION_SETS,
     METRICS,
     PRIMARY_METRIC,
-    compact_predictions,
     load_reviews,
+    run_text_condition,
     save_table,
     summarize,
+    text_condition_tables,
     training_and_evaluation_data,
 )
 from .features import (
     HTML_LINE_BREAK_PATTERN,
     REFERENCE_FEATURES,
     WORD_PATTERN,
+    WORD_RE,
     normalize_text,
 )
 
-# Severity levels: the minimum number of training reviews a word must appear in
-# to stay in the text. The same levels are used for every model. The shared
-# vectorizer already ignores words seen in fewer than 5 training reviews, so the
-# first level that changes its input is 10.
 MIN_DOCUMENT_FREQUENCY_LEVELS = (1, 10, 30, 100, 300, 1000, 3000)
 REFERENCE_LEVEL = 1
 
-_WORD = re.compile(WORD_PATTERN)
-# Matches an HTML line break or a word. Line breaks are matched first so that the
-# "br" inside "<br />" is never treated as a word, as in the shared features.
+# Match line breaks first to keep "br" out of the word counts.
 _BREAK_OR_WORD = re.compile(
     f"(?P<line_break>{HTML_LINE_BREAK_PATTERN})|{WORD_PATTERN}",
     flags=re.IGNORECASE,
@@ -85,7 +59,7 @@ def word_document_frequencies(texts: Iterable[str]) -> Counter[str]:
     """
     frequencies: Counter[str] = Counter()
     for text in texts:
-        frequencies.update(set(_WORD.findall(normalize_text(text))))
+        frequencies.update(set(WORD_RE.findall(normalize_text(text))))
     return frequencies
 
 
@@ -98,16 +72,17 @@ def remove_words(
     The rest of each review (kept words, punctuation, spacing) is left untouched.
     Returns the new texts and the share of word occurrences that were deleted.
     """
-    counts = {"words": 0, "removed": 0}
+    total_words = removed_words = 0
 
     def keep_or_delete(match: re.Match[str]) -> str:
+        nonlocal total_words, removed_words
         word = match.group(0)
         if match.group("line_break") is not None:
             return word
-        counts["words"] += 1
+        total_words += 1
         if word.lower() in kept_words:
             return word
-        counts["removed"] += 1
+        removed_words += 1
         return ""
 
     stressed = pd.Series(
@@ -115,7 +90,7 @@ def remove_words(
         index=texts.index,
         name=texts.name,
     )
-    return stressed, counts["removed"] / max(counts["words"], 1)
+    return stressed, removed_words / max(total_words, 1)
 
 
 def apply_rare_word_removal(
@@ -147,8 +122,6 @@ def apply_rare_word_removal(
         stressed_training = training_data.assign(text=training_text)
         stressed_evaluation = evaluation_data.assign(text=evaluation_text)
 
-    # Number of unigram features that the shared vectorizer builds from the
-    # stressed training reviews: it also drops words below its own threshold.
     shared_threshold = max(
         min_document_frequency, REFERENCE_FEATURES.min_document_frequency
     )
@@ -185,60 +158,27 @@ def run_vocabulary_stress(
             stressed_training, stressed_evaluation, condition = apply_rare_word_removal(
                 training_reviews, evaluation_reviews, frequencies, level
             )
-            for model_name in plan.model_names:
-                for seed in plan.repeat_seeds:
-                    config = ExperimentConfig(model_name, 1.0, seed)
-                    started = time.perf_counter()
-                    metrics, predictions = run_experiment(
-                        config,
-                        plan,
-                        stressed_training,
-                        stressed_evaluation,
-                        evaluation_set,
-                        split_seed,
-                    )
-                    seconds = time.perf_counter() - started
-                    result_rows.append(
-                        {**metrics, **condition, "run_seconds": round(seconds, 1)}
-                    )
-                    if predictions is not None:
-                        prediction_frames.append(
-                            compact_predictions(
-                                predictions,
-                                min_document_frequency=level,
-                                test_overlaps_filtered=True,
-                            )
-                        )
-                    print(
-                        f"{evaluation_set} | min document frequency {level} "
-                        f"({condition['shared_feature_count']:,} shared features) | "
-                        f"{model_name} seed {seed}: "
-                        + (
-                            f"{PRIMARY_METRIC} {metrics[PRIMARY_METRIC]:.4f}, "
-                            f"{seconds:.0f}s"
-                            if metrics["status"] == "completed"
-                            else str(metrics["status"])
-                        ),
-                        flush=True,
-                    )
+            rows, frames = run_text_condition(
+                plan,
+                stressed_training,
+                stressed_evaluation,
+                evaluation_set,
+                split_seed,
+                condition=condition,
+                condition_column="min_document_frequency",
+                condition_label=f"min document frequency {level}",
+            )
+            result_rows.extend(rows)
+            prediction_frames.extend(frames)
 
-    results = pd.DataFrame(result_rows)
-    leading = ["model_name", "evaluation_set", *CONDITION_COLUMNS, "seed"]
-    results = results[leading + [c for c in results.columns if c not in leading]]
-    predictions = (
-        pd.concat(prediction_frames, ignore_index=True)
-        if prediction_frames
-        else pd.DataFrame()
-    )
-    return results, predictions
+    return text_condition_tables(result_rows, prediction_frames, CONDITION_COLUMNS)
 
 
 def prediction_change_rates(predictions: pd.DataFrame) -> pd.DataFrame:
     """Share of reviews whose predicted label differs from the reference run.
 
-    Each stressed run is compared with the reference run of the same model, seed,
-    and evaluation set. Accuracy can stay flat while individual predictions flip,
-    so this measures stability directly.
+    Compare reviews shared with the reference for the same model, seed, and split.
+    Leave the rate missing when there are no paired predictions.
     """
     run_keys = ["evaluation_set", "model_name", "seed"]
     reference = predictions.loc[
@@ -246,8 +186,12 @@ def prediction_change_rates(predictions: pd.DataFrame) -> pd.DataFrame:
         [*run_keys, "review_id", "predicted_label"],
     ].rename(columns={"predicted_label": "reference_label"})
     merged = predictions.merge(reference, on=[*run_keys, "review_id"], how="left")
-    merged["prediction_changed"] = merged["predicted_label"].ne(
-        merged["reference_label"]
+    matched = merged["reference_label"].notna() & merged["predicted_label"].notna()
+    merged["prediction_changed"] = (
+        merged["predicted_label"]
+        .ne(merged["reference_label"])
+        .astype(float)
+        .where(matched)
     )
     return (
         merged.groupby([*run_keys, "min_document_frequency"], sort=False)[
@@ -265,8 +209,8 @@ def seed_disagreement_rates(predictions: pd.DataFrame) -> pd.DataFrame:
     This is the yardstick for the prediction change rate: a stochastic model
     already changes some predictions when only its seed changes, so a stress level
     is destabilizing only to the extent that it changes more predictions than that.
-    The value is the mean over all pairs of seeds; it is zero for a deterministic
-    model.
+    Average over seed pairs that have shared reviews. A single reference seed
+    has zero disagreement by convention.
     """
     reference = predictions.loc[
         predictions["min_document_frequency"].eq(REFERENCE_LEVEL)
@@ -278,22 +222,26 @@ def seed_disagreement_rates(predictions: pd.DataFrame) -> pd.DataFrame:
         by_seed = runs.pivot(
             index="review_id", columns="seed", values="predicted_label"
         )
-        seeds = list(by_seed.columns)
-        pair_rates = [
-            by_seed[first].ne(by_seed[second]).mean()
-            for position, first in enumerate(seeds)
-            for second in seeds[position + 1 :]
-        ]
+        pair_rates = []
+        for first, second in combinations(by_seed.columns, 2):
+            paired = by_seed[[first, second]].dropna()
+            if not paired.empty:
+                pair_rates.append(paired[first].ne(paired[second]).mean())
+
+        disagreement_rate = 0.0 if len(by_seed.columns) == 1 else float("nan")
+        if pair_rates:
+            disagreement_rate = sum(pair_rates) / len(pair_rates)
         rows.append(
             {
                 "evaluation_set": evaluation_set,
                 "model_name": model_name,
-                "reference_seed_disagreement_rate": (
-                    sum(pair_rates) / len(pair_rates) if pair_rates else 0.0
-                ),
+                "reference_seed_disagreement_rate": disagreement_rate,
             }
         )
-    return pd.DataFrame(rows)
+    return pd.DataFrame(
+        rows,
+        columns=["evaluation_set", "model_name", "reference_seed_disagreement_rate"],
+    )
 
 
 def summarize_vocabulary_stress(

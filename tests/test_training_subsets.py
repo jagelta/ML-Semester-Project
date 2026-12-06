@@ -10,7 +10,7 @@ from ml_semester_project.experiment_runner import (
     training_subset_size,
 )
 
-POOL_ROWS = 22_500  # the real training pool: 25,000 reviews minus 10% validation
+POOL_ROWS = 22_500
 
 
 def make_pool(rows: int) -> pd.DataFrame:
@@ -25,8 +25,6 @@ def make_pool(rows: int) -> pd.DataFrame:
 
 class TrainingSubsetSizeTest(unittest.TestCase):
     def test_seventy_percent_of_the_real_pool_is_15750_reviews(self):
-        # 0.7 * 22,500 is 15,749.999... in floating point. Passing the float to
-        # scikit-learn used to round down to 15,749.
         self.assertEqual(training_subset_size(POOL_ROWS, 0.7), 15_750)
         subset = _stratified_training_subset(make_pool(POOL_ROWS), 0.7, seed=420)
         self.assertEqual(len(subset), 15_750)

@@ -1,13 +1,4 @@
-"""Training-size results of every model, as mean and standard deviation over seeds.
-
-Run after the main entry point, which trains every model on every training
-fraction and writes one row per run:
-
-    uv run python -m ml_semester_project.training_size_summary
-
-reads ``output/validation-results.csv`` and ``output/test-results.csv`` and writes
-``output/training-size-summary.csv``. Nothing is trained here.
-"""
+"""Summarize the main sweep and compare each training size with full data."""
 
 import pandas as pd
 
@@ -36,8 +27,10 @@ def summarize_training_size(results: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    test_sweep = OUTPUT_DIR / "test-training-size-results.csv"
     paths = [
-        OUTPUT_DIR / f"{name}-results.csv" for name in ("validation", "test")
+        OUTPUT_DIR / "validation-results.csv",
+        test_sweep if test_sweep.exists() else OUTPUT_DIR / "test-results.csv",
     ]
     missing = [path.name for path in paths if not path.exists()]
     if missing:

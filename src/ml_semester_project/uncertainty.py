@@ -1,21 +1,7 @@
-"""How much of a difference between two models is just luck in the evaluation reviews?
+"""Bootstrap evaluation reviews after averaging correctness across training seeds.
 
-``experiment_support.summarize`` reports the mean and standard deviation over the
-three training seeds. That shows how much a model changes when it is trained
-again, but not how much the score would change if the evaluation reviews were
-different ones. A 25,000-review test set is still a sample, so two models that
-differ by 0.2 points may not really differ.
-
-This module measures that sampling error with the bootstrap, using only the
-predictions the harness already saves:
-
-1. For every review, take the share of training seeds that classified it correctly.
-2. Draw the same number of reviews at random *with replacement* and average.
-3. Repeat 2,000 times. The middle 95% of those averages is the confidence interval.
-
-For a comparison of two models the same resampled reviews are used for both, so
-the interval is for the *difference* and shared difficulty cancels out. If the
-interval for ``a - b`` does not contain 0, the data support a real difference.
+Paired comparisons resample the same reviews for both alternatives so their
+shared variation cancels in the difference.
 """
 
 from itertools import combinations

@@ -1,16 +1,4 @@
-"""Training-size experiment for the MLP, saved in its own files.
-
-Run with:
-
-    uv run python -m ml_semester_project.mlp_training_size
-
-This calls the same harness functions as the main entry point (same split, same
-ten training fractions, same three seeds) but only for the MLP, and writes
-``mlp-training-size-*`` files. The shared all-model outputs of the main entry
-point are left untouched, so branches that add other models do not conflict on
-generated files. After all models are merged, ``uv run ml-semester-project``
-produces the same MLP numbers together with the other models.
-"""
+"""Run the training-size sweep for the MLP and save separate results."""
 
 from dataclasses import replace
 

@@ -109,6 +109,16 @@ class ReviewDescriptionTest(unittest.TestCase):
         again = describe_reviews(flipped, self.training).set_index("review_id")
         pd.testing.assert_frame_equal(self.described, again)
 
+    def test_rarity_counts_documents_across_all_training_labels(self):
+        training = reviews(
+            ["common common", "common good", "common bad", "common great", "common"],
+            [0, 1, 0, 1, 2],
+        )
+        evaluation = reviews(["common unseen"], [0])
+        described = describe_reviews(evaluation, training)
+        self.assertEqual(described.loc[0, "rare_word_share"], 0.5)
+        self.assertEqual(described.loc[0, "rare_word_examples"], "unseen")
+
 
 class QuartileGroupsTest(unittest.TestCase):
     def test_groups_have_equal_size_even_with_ties(self):
@@ -119,14 +129,12 @@ class QuartileGroupsTest(unittest.TestCase):
         self.assertEqual(sorted(groups.iloc[:6]), sorted(GROUP_LABELS[:3] * 2))
 
     def test_ties_are_not_split_by_position_in_the_file(self):
-        # Half of the reviews are tied at zero. Position must not decide which of
-        # them land in the lowest group, and the split must be repeatable.
         values = pd.Series([0.0] * 400 + list(np.linspace(0.1, 1.0, 400)))
         groups = quartile_groups(values)
         lowest = np.flatnonzero(groups.eq(GROUP_LABELS[0]).to_numpy())
         self.assertEqual(len(lowest), 200)
         self.assertLess(lowest.max(), 400)
-        self.assertGreater(np.sum(lowest >= 200), 60)  # about half, not none
+        self.assertGreater(np.sum(lowest >= 200), 60)
         self.assertLess(np.sum(lowest >= 200), 140)
         pd.testing.assert_series_equal(groups, quartile_groups(values))
 
@@ -138,8 +146,6 @@ class QuartileGroupsTest(unittest.TestCase):
 
 class ErrorRatesTest(unittest.TestCase):
     def setUp(self):
-        # Eight reviews; negation rate grows with the review id, so each quarter
-        # holds two reviews: ids (0, 1), (2, 3), (4, 5), (6, 7).
         self.evaluation = reviews([f"text {i}" for i in range(8)], [0, 1] * 4)
         self.described = pd.DataFrame(
             {
@@ -214,7 +220,7 @@ class ErrorRatesTest(unittest.TestCase):
         top = self.row("reference", "negation", "Q4 (highest)")
         self.assertEqual(top["reviews"], 2)
         self.assertEqual(top["runs"], 2)
-        self.assertAlmostEqual(top["error_rate_mean"], 0.75)  # seeds: 2/2 and 1/2
+        self.assertAlmostEqual(top["error_rate_mean"], 0.75)
         self.assertAlmostEqual(top["error_rate_std"], np.std([1.0, 0.5], ddof=1))
         self.assertAlmostEqual(top["seed_disagreement_rate"], 0.5)  # review 6
         self.assertEqual((top["measure_min"], top["measure_max"]), (6.0, 7.0))
@@ -237,7 +243,6 @@ class ErrorRatesTest(unittest.TestCase):
         self.assertAlmostEqual(with_bigrams["error_rate_change_from_reference"], -0.25)
 
     def test_a_repeated_review_text_is_listed_once(self):
-        # Reviews 6 and 7 are copies of each other and both are always wrong.
         evaluation = self.evaluation.copy()
         evaluation.loc[evaluation["review_id"].isin([6, 7]), "text"] = "the same text"
         examples = representative_errors(

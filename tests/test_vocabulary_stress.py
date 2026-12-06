@@ -80,7 +80,6 @@ class RareWordRemovalTest(unittest.TestCase):
         training, evaluation, condition = apply_rare_word_removal(
             self.training, self.evaluation, self.frequencies, 2
         )
-        # "acting" and "odd" appear in one training review; "unseen" in none.
         self.assertEqual(training["text"].tolist()[2], "good ")
         self.assertEqual(training["text"].tolist()[5], " film")
         self.assertEqual(evaluation["text"].tolist()[0], "Good,  film!<br /> plot")
@@ -158,6 +157,23 @@ class RareWordRemovalTest(unittest.TestCase):
 
 
 class PredictionChangeRateTest(unittest.TestCase):
+    def test_only_reviews_with_a_matching_reference_are_compared(self):
+        predictions = pd.DataFrame(
+            {
+                "evaluation_set": "test",
+                "model_name": "control",
+                "min_document_frequency": [1, 10, 10, 10],
+                "seed": [1, 1, 1, 2],
+                "review_id": [0, 0, 1, 0],
+                "predicted_label": [0, 0, 1, 1],
+            }
+        )
+        rates = prediction_change_rates(predictions).set_index(
+            ["min_document_frequency", "seed"]
+        )["prediction_change_rate"]
+        self.assertEqual(rates.loc[(10, 1)], 0.0)
+        self.assertTrue(pd.isna(rates.loc[(10, 2)]))
+
     def test_share_of_reviews_that_flip_relative_to_the_reference_run(self):
         rows = []
         for level, labels in ((1, [0, 0, 1, 1]), (10, [0, 1, 1, 0])):
@@ -181,6 +197,20 @@ class PredictionChangeRateTest(unittest.TestCase):
 
 
 class SeedDisagreementTest(unittest.TestCase):
+    def test_seed_disagreement_uses_only_shared_reviews(self):
+        predictions = pd.DataFrame(
+            {
+                "evaluation_set": "test",
+                "model_name": "control",
+                "min_document_frequency": 1,
+                "seed": [1, 1, 2, 2],
+                "review_id": [0, 1, 0, 2],
+                "predicted_label": [0, 1, 0, 1],
+            }
+        )
+        rates = seed_disagreement_rates(predictions)
+        self.assertEqual(rates.loc[0, "reference_seed_disagreement_rate"], 0.0)
+
     def test_mean_share_of_reviews_on_which_two_seeds_disagree(self):
         labels_by_seed = {1: [0, 0, 1, 1], 2: [0, 0, 1, 0], 3: [1, 0, 1, 0]}
         rows = [
@@ -206,6 +236,26 @@ class SeedDisagreementTest(unittest.TestCase):
 
 
 class StressRunTest(unittest.TestCase):
+    def test_stressed_run_without_reference_still_reports_accuracy(self):
+        plan = replace(EXPERIMENT_PLAN, repeat_seeds=(1, 2), model_names=("control",))
+        with contextlib.redirect_stdout(io.StringIO()):
+            results, predictions = run_vocabulary_stress(
+                make_reviews(100, seed=1),
+                make_reviews(40, seed=2),
+                plan,
+                levels=(10,),
+                evaluation_sets=("test",),
+            )
+        summary = summarize_vocabulary_stress(results, predictions)
+        self.assertEqual(summary["accuracy_mean"].tolist(), [0.5])
+        comparison_columns = [
+            "accuracy_change_from_reference",
+            "prediction_change_rate_mean",
+            "prediction_change_rate_std",
+            "reference_seed_disagreement_rate",
+        ]
+        self.assertTrue(summary[comparison_columns].isna().all().all())
+
     def test_every_registered_model_runs_at_every_level_on_both_evaluation_sets(self):
         def always_positive(training_data, evaluation_data, seed):
             return np.ones(len(evaluation_data), dtype=int)
@@ -242,7 +292,6 @@ class StressRunTest(unittest.TestCase):
             .tolist(),
             ["not_implemented"],
         )
-        # Validation trains on 90% of the training file; test trains on all of it.
         rows_by_set = finished.groupby("evaluation_set")["training_rows"].first()
         self.assertEqual(rows_by_set["validation"], 90)
         self.assertEqual(rows_by_set["test"], 100)

@@ -1,9 +1,13 @@
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.pipeline import Pipeline
 
-from ..features import REFERENCE_FEATURES, FeatureConfig, build_vectorizer
+from ..features import (
+    REFERENCE_FEATURES,
+    FeatureConfig,
+    build_vectorizer,
+    fit_text_pipeline,
+)
 
 TRAINING_SETTINGS = {
     "n_estimators": 100,
@@ -33,11 +37,9 @@ def run_model(
     params: dict[str, int] | None = None,
 ) -> np.ndarray:
     model_params = SELECTED_PARAMS if params is None else params
-    pipeline = Pipeline(
-        [
-            ("features", build_vectorizer(features)),
-            ("forest", build_classifier(seed, **model_params)),
-        ]
+    pipeline = fit_text_pipeline(
+        training_data,
+        build_vectorizer(features),
+        ("forest", build_classifier(seed, **model_params)),
     )
-    pipeline.fit(training_data["text"], training_data["label"].to_numpy())
     return pipeline.predict(evaluation_data["text"])
