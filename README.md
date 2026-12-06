@@ -3,15 +3,62 @@
 CSCI-B 555, Fall 2026 · Team 1
 
 Which text model stays reliable when the training set shrinks or the vocabulary
-changes? Each observation is an IMDb review with a positive or negative label.
-The two labeled splits are included in `src/ml_semester_project/data/`, with
-25,000 reviews each. [Dataset](https://huggingface.co/datasets/stanfordnlp/imdb) ·
+changes? We compare majority class and nearest centroid as baselines, logistic
+regression, a multilayer perceptron (MLP), multinomial Naive Bayes, and a random
+forest as the optional extension.
+
+## Dataset
+
+The repository bundles the two labeled Parquet files from the `plain_text`
+configuration of the IMDb Large Movie Review Dataset. Each row is one review.
+The `text` column holds the review, and `label` is 0 for negative or 1 for
+positive. [Dataset](https://huggingface.co/datasets/stanfordnlp/imdb) ·
 [Maas et al. (2011)](https://aclanthology.org/P11-1015/)
 
-## Reproduce the experiments
+| File in `src/ml_semester_project/data/` | Reviews | Negative | Positive | SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| `train-00000-of-00001.parquet` | 25,000 | 12,500 | 12,500 | `db47d16b5c297cc0dd625e519c81319c24c9149e70e8496de5475f6fa928342c` |
+| `test-00000-of-00001.parquet` | 25,000 | 12,500 | 12,500 | `b52e26e2f872d282ffac460bf9770b25ac6f102cda0e6ca7158df98c94e8b3da` |
 
-From the repository root, create a Python 3.13 virtual environment and install
-the project with the versions pinned in [requirements.txt](requirements.txt).
+Within the original files, 96 training rows and 199 test rows repeat an earlier
+text. We filter across splits to keep exact copies of evaluation reviews out of
+the training data.
+
+| Step | Reviews |
+| --- | ---: |
+| Original training file | 25,000 |
+| Training rows removed because their text appears in test | 123 |
+| Eligible reviews for final test training | 24,877 |
+| Stratified validation split (10%, seed 420) | 2,488 |
+| Fitting rows removed because their text appears in validation | 22 |
+| Fitting pool for validation runs | 22,367 |
+| Held-out test reviews scored | 25,000 |
+
+We check test text for exact matches and use validation scores to pick
+hyperparameters. The original review IDs are preserved so saved predictions can
+be matched to their text. IMDb splits its train and test files by movie.
+Validation comes from the train file and may share movies with the fitting
+pool. [Dataset audit](src/ml_semester_project/output/dataset-audit.json)
+
+### Dataset citation
+
+```bibtex
+@inproceedings{maas-etal-2011-learning,
+  author    = {Maas, Andrew L. and Daly, Raymond E. and Pham, Peter T. and Huang, Dan and Ng, Andrew Y. and Potts, Christopher},
+  title     = {Learning Word Vectors for Sentiment Analysis},
+  booktitle = {Proceedings of the 49th Annual Meeting of the Association for Computational Linguistics: Human Language Technologies},
+  year      = {2011},
+  address   = {Portland, Oregon, USA},
+  publisher = {Association for Computational Linguistics},
+  pages     = {142--150},
+  url       = {https://aclanthology.org/P11-1015/}
+}
+```
+
+## Setup
+
+Create a Python 3.13 virtual environment from the repository root and install
+the project with the versions in [requirements.txt](requirements.txt).
 
 ```bash
 python3.13 -m venv .venv
@@ -19,75 +66,74 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt -e .
 ```
 
-On Windows, use `py -3.13 -m venv .venv` and
-`.\.venv\Scripts\Activate.ps1` in PowerShell to create and activate the environment.
+On Windows, use `py -3.13 -m venv .venv` to create the environment and
+`.\.venv\Scripts\Activate.ps1` to activate it in PowerShell.
 
-Run the experiments from the activated environment.
+The dataset is included, so the experiments can run offline after setup.
 
-```bash
-python -m ml_semester_project.classical_tuning
-python -m ml_semester_project.mlp_tuning
-python -m ml_semester_project
-python -m ml_semester_project.training_size_summary
-python -m ml_semester_project.vocabulary_stress
-python -m ml_semester_project.ngram_ablation
-python -m ml_semester_project.error_analysis
-```
+## Experimental protocol
 
-The main command tunes the random forest and uses the saved validation winners
-for logistic regression, Naive Bayes, and the MLP. The standalone tuning
-commands reproduce those searches. Runs write to
-[`src/ml_semester_project/output/`](src/ml_semester_project/output/), overwriting
-the result files they generate.
+| Decision | Setting |
+| --- | --- |
+| Primary metric | Accuracy. Each class makes up half the test set, so a constant prediction scores 50%. Macro precision, macro recall, macro F1, and confusion matrices are also saved. |
+| Shared harness | `ExperimentPlan` fixes the splits, training fractions, and seeds. Each model supplies a `run_model` function. The harness applies the same sampling and scoring rules to each model. |
+| Repeat runs | Seeds 420, 421, and 422. Report mean accuracy and sample standard deviation across seeds. |
+| Hyperparameter search | Nine configurations per tuned model, ranked by mean validation accuracy. Experiments reuse the selected settings. The MLP reserves 10% of its training subset for early stopping. |
+| Reference | The full eligible training pool, original review text, unigram features, and the selected hyperparameters. |
 
-Run the tests with `python -m unittest discover -s tests -t tests`.
-
-## Data and evaluation
-
-To keep models from training on exact copies of evaluation reviews, we remove
-123 training rows whose text appears in the test file. We use test text for
-this overlap check and validation scores for tuning. A stratified 10% split
-(seed 420) gives 2,488 validation reviews. Removing 22 fitting rows that match
-validation leaves 22,367 reviews in the fitting pool.
-
-For the final test, models train on all 24,877 eligible reviews and score the
-original 25,000 test reviews. The IMDb train and test files split by movie.
-Our validation set comes from the training file, so it may share movies with
-the fitting pool. [Dataset audit](src/ml_semester_project/output/dataset-audit.json)
-
-## Experiment decisions and results
-
-The shared harness gives each model the same subsets, seeds, and scoring rules.
-Models supply a `run_model` function, so the sweep applies the same evaluation
-protocol to every classifier. Vocabulary stress and n-gram ablation save the
-original review IDs with predictions so error analysis can join them back to
-the review text. [Experiment runner](src/ml_semester_project/experiment_runner.py)
-
-Text models share tokenization. The vectorizer lowercases reviews and replaces
-HTML line breaks with spaces. It keeps words like "not" that carry sentiment.
-N-grams must appear in at least five training reviews to control vocabulary size.
+The shared vectorizer lowercases reviews and replaces HTML line breaks with
+spaces. It keeps sentiment cues such as "not" and requires each n-gram to
+appear in at least five training reviews to control vocabulary size. Multinomial
 Naive Bayes uses word counts. The other text models use TF-IDF to downweight
-common terms. Vocabulary and IDF weights come from training reviews.
+common terms. The vectorizer learns vocabulary and IDF weights from training
+reviews. [Experiment runner](src/ml_semester_project/experiment_runner.py) ·
 [Shared features](src/ml_semester_project/features.py)
 
-Accuracy is the primary metric because the test set is balanced. Each tuned
-model gets nine configurations, ranked by validation accuracy over seeds 420,
-421, and 422. The MLP reserves 10% of its training subset for early stopping.
-The stress tests and ablation vary one factor at a time from the reference
-setting of full eligible training data, original text, unigrams, and the
-selected model settings.
-[Run manifest](src/ml_semester_project/output/run-manifest.json)
+| Experiment | Design |
+| --- | --- |
+| Training set size | Sweep 10% through 100% of the fitting pool in 10-point steps on validation. Use the full eligible training pool for final test scores. |
+| Vocabulary stress | Remove words found in fewer than 10, 30, 100, 300, 1,000, or 3,000 training reviews. Apply the same cutoff to fitting and evaluation text, then retrain. The original text is the reference at level 1. |
+| Feature ablation | Compare unigrams with unigrams plus bigrams at the reference training size and model settings. |
+| Error analysis | Compare error rates by negation, rare words, and mixed polarity. Inspect representative errors from those groups. |
 
-| Experiment | Design | Results |
+The stress tests and ablation change one factor at a time. Their prediction
+files store `review_id`, the row position in the original data file, so error
+analysis can recover the review text.
+
+## Running the experiments
+
+Run these commands from the repository root. Full training runs can take tens
+of minutes on a CPU. Commands that write results replace their previous files
+in the [output directory](src/ml_semester_project/output/).
+
+| Task | Command | Inputs or scope |
 | --- | --- | --- |
-| Training set size | Train on 10% through 100% of the fitting pool in 10-point steps. Compare on validation and evaluate the full-size models on test. | [Learning curves](src/ml_semester_project/output/figures/training-size-all-models.html) |
-| Vocabulary stress | Remove words seen in fewer than 10, 30, 100, 300, 1,000, or 3,000 training reviews. Apply each cutoff to fitting and evaluation text, then retrain to measure how each model learns with fewer words. | [Vocabulary results](src/ml_semester_project/output/vocabulary-stress-summary.csv) |
-| Feature ablation | Compare unigrams with unigrams plus bigrams using the same split, training size, and model settings. | [Ablation results](src/ml_semester_project/output/ngram-ablation-summary.csv) |
-| Error analysis | Compare error rates by negation, rare words, and mixed polarity. Inspect representative errors from those groups. | [Group rates](src/ml_semester_project/output/error-analysis-groups.csv) · [Examples](src/ml_semester_project/output/error-analysis-examples.csv) |
+| Tune logistic regression and Naive Bayes | `python -m ml_semester_project.classical_tuning` | Validation only |
+| Tune the MLP | `python -m ml_semester_project.mlp_tuning` | Validation only |
+| Tune the random forest, sweep training sizes, and run the final test | `python -m ml_semester_project` | All models |
+| Summarize training sizes | `python -m ml_semester_project.training_size_summary` | Uses the main run's validation and test results |
+| Run the MLP-only training-size sweep | `python -m ml_semester_project.mlp_training_size` | Saves separate MLP results |
+| Run the vocabulary stress test | `python -m ml_semester_project.vocabulary_stress` | All models |
+| Run the unigram and bigram comparison | `python -m ml_semester_project.ngram_ablation` | All models |
+| Analyze errors | `python -m ml_semester_project.error_analysis` | Uses the stress and ablation predictions |
+| Compute confidence intervals and paired differences | `python -m ml_semester_project.uncertainty_report` | Uses the main run's local test predictions by default |
+| Generate HTML figures | `python -m ml_semester_project.visualize_analysis` | Uses saved summaries |
+| Run unit tests | `python -m unittest discover -s tests -t tests` | Synthetic data and checks against saved results |
 
-Saved full-size test accuracy is averaged over three seeds. SD measures
-variation across seeds in percentage points. The bootstrap intervals estimate
-uncertainty from the choice of test reviews.
+The main run tunes the random forest and uses the saved validation winners for
+logistic regression, Naive Bayes, and the MLP. If a standalone search selects a
+different winner, update the corresponding model settings before rerunning the
+comparison.
+
+For PNG and PDF exports, install the optional exporter with
+`python -m pip install vl-convert-python` and rerun the figures command.
+
+## Results
+
+The saved full-size test scores use the overlap-filtered training pool. Mean
+accuracy is averaged over the three seeds. SD measures variation across seeds
+in percentage points. The bootstrap intervals measure uncertainty across test
+reviews and use the same resampled reviews when comparing models.
 
 | Model | Selected settings | Mean accuracy | SD |
 | --- | --- | ---: | ---: |
@@ -98,8 +144,91 @@ uncertainty from the choice of test reviews.
 | Nearest centroid (additional baseline) | Nearest class centroid on sparse TF-IDF features | 80.48% | 0.002 |
 | Majority-class baseline | Most frequent class in the training subset | 50.00% | 0.000 |
 
-[Per-run scores](src/ml_semester_project/output/test-results.csv) ·
-[Confidence intervals](src/ml_semester_project/output/test-accuracy-intervals.csv)
+On this test set, the MLP leads logistic regression by 0.14 percentage points.
+The paired 95% interval includes zero. [Paired test comparisons](src/ml_semester_project/output/test-paired-differences.csv)
+
+| Output | What it contains |
+| --- | --- |
+| [Validation runs](src/ml_semester_project/output/validation-results.csv) and [test runs](src/ml_semester_project/output/test-results.csv) | Metrics and confusion matrices for each model, training size, and seed |
+| [Training-size summary](src/ml_semester_project/output/training-size-summary.csv) and [learning curves](src/ml_semester_project/output/figures/training-size-all-models.html) | Accuracy as the fitting pool grows |
+| [Logistic regression](src/ml_semester_project/output/logistic-regression-tuning-summary.csv), [Naive Bayes](src/ml_semester_project/output/naive-bayes-tuning-summary.csv), [MLP](src/ml_semester_project/output/mlp-tuning-summary.csv), and [random forest](src/ml_semester_project/output/random-forest-tuning-summary.csv) tuning | Validation scores and selected configurations |
+| [MLP-only training sizes](src/ml_semester_project/output/mlp-training-size-summary.csv) | The standalone MLP sweep |
+| [Vocabulary stress](src/ml_semester_project/output/vocabulary-stress-summary.csv) and [n-gram ablation](src/ml_semester_project/output/ngram-ablation-summary.csv) | Accuracy by condition, prediction change rates under stress, and gains from bigrams |
+| [Error groups](src/ml_semester_project/output/error-analysis-groups.csv) and [examples](src/ml_semester_project/output/error-analysis-examples.csv) | Error rates and individual reviews that illustrate failures |
+| [Test confidence intervals](src/ml_semester_project/output/test-accuracy-intervals.csv) and [bigram model comparisons](src/ml_semester_project/output/bigram-model-paired-differences.csv) | Bootstrap intervals for scores and differences |
+| [Shuffled-label check](src/ml_semester_project/output/shuffled-label-sanity.csv) and [dataset audit](src/ml_semester_project/output/dataset-audit.json) | Sanity checks for label signal, split sizes, and overlap |
+| [Run manifest](src/ml_semester_project/output/run-manifest.json) and [figures](src/ml_semester_project/output/figures/) | Settings, environment, data checksums, and exported plots |
+
+`*-results.csv` files contain individual runs. `*-summary.csv` files aggregate
+scores across seeds. The output directory also contains bootstrap reports for
+validation by training size, vocabulary stress, and n-gram ablation, plus
+Parquet predictions from the stress test, ablation, and MLP-only sweep.
+
+The main run writes `validation-predictions.parquet` and
+`test-predictions.parquet` locally. They repeat the full review text for each run
+and are excluded from Git because of their size.
+
+## Repository layout
+
+```text
+src/ml_semester_project/
+  __main__.py              Module entry point
+  __init__.py              Main experiment and result export
+  experiment_runner.py     Splits, training subsets, model registry, metrics
+  experiment_support.py    Data loading, experiment loops, result summaries
+  data_checks.py           Label balance and exact-text overlap checks
+  run_manifest.py          Records the data, environment, and settings
+  features.py              Shared tokenization and vectorizers
+  models/                  Baselines and classifiers
+  *_tuning.py              Validation searches
+  vocabulary_stress.py     Rare-word removal
+  ngram_ablation.py        Unigram and bigram comparison
+  error_analysis.py        Error groups and representative reviews
+  uncertainty.py           Bootstrap intervals and paired comparisons
+  uncertainty_report.py    Writes bootstrap reports from saved predictions
+  visualize_*.py           Learning curves and analysis figures
+  data/                    IMDb train and test files
+  output/                  Saved results and figures
+tests/                     Unit tests
+```
+
+## Adding a model to the experiments
+
+Add a `run_model` function under `models/`. It receives training reviews,
+evaluation reviews, and a seed, and returns one label per evaluation review.
+Accept `features` and pass it to the shared vectorizer to participate in the
+n-gram ablation. The following example uses a decision tree.
+
+```python
+from sklearn.tree import DecisionTreeClassifier
+
+from ..features import REFERENCE_FEATURES, build_vectorizer, fit_text_pipeline
+
+
+def run_model(training_data, evaluation_data, seed, features=REFERENCE_FEATURES):
+    pipeline = fit_text_pipeline(
+        training_data,
+        build_vectorizer(features),
+        ("classifier", DecisionTreeClassifier(random_state=seed)),
+    )
+    return pipeline.predict(evaluation_data["text"])
+```
+
+Register the function in `MODEL_RUNNERS` and add its name to
+`ExperimentPlan.model_names`. [Experiment runner](src/ml_semester_project/experiment_runner.py)
+
+## Reproducibility notes
+
+The [run manifest](src/ml_semester_project/output/run-manifest.json) records
+dataset checksums, split sizes, seeds, model settings, and library versions.
+The saved results use Python 3.13.5, scikit-learn 1.9.1, NumPy 2.5.4,
+pandas 3.1.1, SciPy 1.18.1, PyArrow 26.0.1, and Altair 6.3.0. The archived
+manifest identifies base commit `433776e` with a modified working tree.
+The overlap filter was part of that run.
+
+Elapsed times vary by machine. Fresh logistic regression, Naive Bayes, and MLP
+tuning reports record classifier fitting time in `fit_seconds`. The archived
+values for those models also include vectorizer fitting.
 
 ## Assistance disclosure
 
