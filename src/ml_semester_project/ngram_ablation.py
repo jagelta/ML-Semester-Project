@@ -21,6 +21,7 @@ import time
 
 import pandas as pd
 
+from .data_checks import exclude_review_overlaps
 from .experiment_runner import (
     EXPERIMENT_PLAN,
     ExperimentConfig,
@@ -56,6 +57,7 @@ def run_ngram_ablation(
     evaluation_sets: tuple[str, ...] = EVALUATION_SETS,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Run every model with every feature arm, on validation and then on test."""
+    training_data = exclude_review_overlaps(training_data, test_data["text"])
     result_rows = []
     prediction_frames = []
     for evaluation_set in evaluation_sets:
@@ -89,7 +91,11 @@ def run_ngram_ablation(
                     )
                     if predictions is not None:
                         prediction_frames.append(
-                            compact_predictions(predictions, features=features.name)
+                            compact_predictions(
+                                predictions,
+                                features=features.name,
+                                test_overlaps_filtered=True,
+                            )
                         )
                     print(
                         f"{evaluation_set} | {features.name} "

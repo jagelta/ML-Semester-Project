@@ -7,9 +7,9 @@ reviews would shape the features the model is scored with, and the accuracy
 would be too optimistic.
 
 ``test_every_registered_model...`` applies that rule to every runner in
-``MODEL_RUNNERS``, so logistic regression and Naive Bayes are checked
-automatically as soon as they are implemented. It records the documents that
-every scikit-learn vectorizer is fitted on while a runner trains and predicts.
+``MODEL_RUNNERS``, so a new model is checked as soon as it is registered. It
+records the documents that every scikit-learn vectorizer is fitted on while a
+runner trains and predicts.
 
 Limit: a model that builds its vocabulary without a scikit-learn vectorizer is
 invisible to this check. Such a model fails the test below until it is added to
@@ -102,7 +102,7 @@ class EvaluationLeakageTest(unittest.TestCase):
 
     def test_the_text_reading_models_that_exist_are_really_being_checked(self):
         # Guards against this whole file passing because the spy saw nothing.
-        for name in ("mlp", "nearest_centroid"):
+        for name in ("logistic_regression", "mlp", "naive_bayes", "nearest_centroid"):
             with self.subTest(model=name):
                 fitted = self.fitted_documents(MODEL_RUNNERS[name])
                 self.assertEqual(len(fitted), 1)

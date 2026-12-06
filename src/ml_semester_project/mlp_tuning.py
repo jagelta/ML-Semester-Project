@@ -5,9 +5,9 @@ Run with:
     uv run python -m ml_semester_project.mlp_tuning
 
 Every configuration in ``models.mlp.TUNING_CONFIGURATIONS`` is trained on the
-harness training partition (90% of the training file) with each repeat seed and
-scored on the harness validation partition (the other 10%). The test file is
-never opened here. The configuration with the highest mean validation accuracy is
+harness training partition (90% of eligible reviews) with each repeat seed and
+scored on the harness validation partition (the other 10%). Test text is used
+only to exclude exact overlaps. The configuration with the highest mean accuracy is
 the one to record as ``models.mlp.SELECTED_PARAMS``.
 """
 
@@ -23,7 +23,7 @@ from .experiment_runner import (
     _split_training_data,
     _stratified_training_subset,
 )
-from .experiment_support import PRIMARY_METRIC, load_reviews, save_table, summarize
+from .experiment_support import PRIMARY_METRIC, load_training_reviews, save_table, summarize
 from .features import REFERENCE_FEATURES
 from .models.mlp import BASE_PARAMS, SELECTED_PARAMS, TUNING_CONFIGURATIONS, fit_model
 
@@ -127,7 +127,7 @@ def selected_configuration(summary: pd.DataFrame) -> dict[str, Any]:
 
 
 def main() -> None:
-    results = run_tuning(load_reviews("train"))
+    results = run_tuning(load_training_reviews())
     summary = summarize_tuning(results)
     results_path = save_table(results, "mlp-tuning-results.csv")
     summary_path = save_table(summary, "mlp-tuning-summary.csv")

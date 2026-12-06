@@ -11,15 +11,13 @@ from pathlib import Path
 
 import pandas as pd
 
+from .data_checks import exclude_review_overlaps
 from .experiment_runner import ExperimentPlan, _split_training_data
 
 PACKAGE_DIR = Path(__file__).parent
 DATA_DIR = PACKAGE_DIR / "data"
 OUTPUT_DIR = PACKAGE_DIR / "output"
 
-# Every partition of IMDb has as many positive as negative reviews, so accuracy
-# is easy to read (always guessing one class gives 0.5). It is the primary metric
-# and the one used to select hyperparameters. The other metrics are recorded too.
 PRIMARY_METRIC = "accuracy"
 METRICS = ["accuracy", "precision_macro", "recall_macro", "f1_macro"]
 EVALUATION_SETS = ("validation", "test")
@@ -35,7 +33,7 @@ PREDICTION_ID_COLUMNS = [
 
 
 def load_reviews(split: str) -> pd.DataFrame:
-    """Load one data file exactly as the main entry point does.
+    """Load one raw data file and preserve its row identities.
 
     ``review_id`` is the row position inside that file, so the same ID means the
     same review in every experiment.
@@ -47,20 +45,31 @@ def load_reviews(split: str) -> pd.DataFrame:
     )
 
 
+def load_training_reviews() -> pd.DataFrame:
+    training_data = load_reviews("train")
+    test_text = pd.read_parquet(
+        DATA_DIR / "test-00000-of-00001.parquet", columns=["text"]
+    )["text"]
+    return exclude_review_overlaps(training_data, test_text)
+
+
 def training_and_evaluation_data(
     training_data: pd.DataFrame,
     test_data: pd.DataFrame,
     evaluation_set: str,
     plan: ExperimentPlan,
+    *,
+    exclude_validation_overlaps: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame, int | None]:
     """Return the training reviews, the evaluation reviews, and the split seed.
 
-    "validation" trains on 90% of the training file and evaluates on the other
-    10%. "test" trains on the whole training file and evaluates on the test file.
-    Both follow the main harness, so results can be compared across experiments.
+    "validation" splits the supplied training reviews into 90% training and
+    10% validation. "test" evaluates the full supplied training set on test.
     """
     if evaluation_set == "validation":
-        train_pool, validation_data = _split_training_data(training_data, plan)
+        train_pool, validation_data = _split_training_data(
+            training_data, plan, exclude_overlaps=exclude_validation_overlaps
+        )
         return train_pool, validation_data, plan.split_seed
     if evaluation_set == "test":
         return training_data, test_data, None

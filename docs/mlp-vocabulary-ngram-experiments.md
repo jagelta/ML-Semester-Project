@@ -1,5 +1,15 @@
 # Neural model, vocabulary stress test, n-gram ablation, and error analysis
 
+> **Update, December 5, 2026:** the random forest is merged and every experiment
+> was re-run with the six models. The tables below describe the date this note
+> was written; the current tables are in
+> [all-models-rerun.md](all-models-rerun.md).
+
+> **Update, December 4, 2026:** logistic regression and Naive Bayes are now
+> implemented, and the shared result files include them. Statements below that
+> they are missing describe the date this note was written. See
+> [classical-models-experiments.md](classical-models-experiments.md).
+
 Design notes and results for the part of the project owned by Erik Vera.
 Written on November 18, 2026. Checked against the team's `main` on November 22,
 2026 (section 15).

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    #vis.vega-embed {
+      width: 100%;
+      display: flex;
+    }
+
+    #vis.vega-embed details,
+    #vis.vega-embed details summary {
+      position: relative;
+    }
+  </style>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega@6"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega-lite@6.4.1"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/vega-embed@7"></script>
+</head>
+<body>
+  <div id="vis"></div>
+  <script>
+    (function(vegaEmbed) {
+      var spec = {"config": {"view": {"continuousWidth": 300, "continuousHeight": 300}}, "data": {"name": "data-b17a03603cd43ce6754f17bdbfaf7bc4"}, "mark": {"type": "line", "point": true}, "encoding": {"color": {"field": "model_name", "legend": null, "title": "Model", "type": "nominal"}, "strokeDash": {"field": "metric", "title": "Metric", "type": "nominal"}, "tooltip": [{"field": "model_name", "title": "Model", "type": "nominal"}, {"field": "metric", "title": "Metric", "type": "nominal"}, {"field": "train_fraction", "format": ".0%", "title": "Training data", "type": "quantitative"}, {"field": "score", "format": ".3f", "title": "Mean score", "type": "quantitative"}], "x": {"axis": {"format": ".0%"}, "field": "train_fraction", "title": "Fraction of training data", "type": "quantitative"}, "y": {"field": "score", "scale": {"domain": [0, 1]}, "title": "Score", "type": "quantitative"}}, "height": 400, "title": "Validation metrics by training size", "width": 650, "$schema": "https://vega.github.io/schema/vega-lite/v6.4.1.json", "datasets": {"data-b17a03603cd43ce6754f17bdbfaf7bc4": [{"model_name": "nearest_centroid", "train_fraction": 0.1, "metric": "Accuracy", "score": 0.8227491961414791}, {"model_name": "nearest_centroid", "train_fraction": 0.2, "metric": "Accuracy", "score": 0.819935691318328}, {"model_name": "nearest_centroid", "train_fraction": 0.3, "metric": "Accuracy", "score": 0.8242229367631296}, {"model_name": "nearest_centroid", "train_fraction": 0.4, "metric": "Accuracy", "score": 0.8204715969989281}, {"model_name": "nearest_centroid", "train_fraction": 0.5, "metric": "Accuracy", "score": 0.8212754555198285}, {"model_name": "nearest_centroid", "train_fraction": 0.6, "metric": "Accuracy", "score": 0.8227491961414791}, {"model_name": "nearest_centroid", "train_fraction": 0.7, "metric": "Accuracy", "score": 0.8220793140407289}, {"model_name": "nearest_centroid", "train_fraction": 0.8, "metric": "Accuracy", "score": 0.82475884244373}, {"model_name": "nearest_centroid", "train_fraction": 0.9, "metric": "Accuracy", "score": 0.8235530546623794}, {"model_name": "nearest_centroid", "train_fraction": 1.0, "metric": "Accuracy", "score": 0.8231511254019294}, {"model_name": "nearest_centroid", "train_fraction": 0.1, "metric": "Macro precision", "score": 0.8231637555413536}, {"model_name": "nearest_centroid", "train_fraction": 0.2, "metric": "Macro precision", "score": 0.8206432547965944}, {"model_name": "nearest_centroid", "train_fraction": 0.3, "metric": "Macro precision", "score": 0.8249811900805352}, {"model_name": "nearest_centroid", "train_fraction": 0.4, "metric": "Macro precision", "score": 0.821375818443682}, {"model_name": "nearest_centroid", "train_fraction": 0.5, "metric": "Macro precision", "score": 0.822256482449074}, {"model_name": "nearest_centroid", "train_fraction": 0.6, "metric": "Macro precision", "score": 0.8237863948139031}, {"model_name": "nearest_centroid", "train_fraction": 0.7, "metric": "Macro precision", "score": 0.8232862427007076}, {"model_name": "nearest_centroid", "train_fraction": 0.8, "metric": "Macro precision", "score": 0.8258937934112973}, {"model_name": "nearest_centroid", "train_fraction": 0.9, "metric": "Macro precision", "score": 0.8248664305720572}, {"model_name": "nearest_centroid", "train_fraction": 1.0, "metric": "Macro precision", "score": 0.824382743082927}, {"model_name": "nearest_centroid", "train_fraction": 0.1, "metric": "Macro recall", "score": 0.8227064858965304}, {"model_name": "nearest_centroid", "train_fraction": 0.2, "metric": "Macro recall", "score": 0.8198803639613397}, {"model_name": "nearest_centroid", "train_fraction": 0.3, "metric": "Macro recall", "score": 0.8241644033782071}, {"model_name": "nearest_centroid", "train_fraction": 0.4, "metric": "Macro recall", "score": 0.8204072260667074}, {"model_name": "nearest_centroid", "train_fraction": 0.5, "metric": "Macro recall", "score": 0.8212085044935135}, {"model_name": "nearest_centroid", "train_fraction": 0.6, "metric": "Macro recall", "score": 0.8226806382053432}, {"model_name": "nearest_centroid", "train_fraction": 0.7, "metric": "Macro recall", "score": 0.8220052595743618}, {"model_name": "nearest_centroid", "train_fraction": 0.8, "metric": "Macro recall", "score": 0.8246873883298966}, {"model_name": "nearest_centroid", "train_fraction": 0.9, "metric": "Macro recall", "score": 0.8234761009016321}, {"model_name": "nearest_centroid", "train_fraction": 1.0, "metric": "Macro recall", "score": 0.8230764309766485}, {"model_name": "nearest_centroid", "train_fraction": 0.1, "metric": "Macro F1", "score": 0.8226780231130353}, {"model_name": "nearest_centroid", "train_fraction": 0.2, "metric": "Macro F1", "score": 0.8198179224890487}, {"model_name": "nearest_centroid", "train_fraction": 0.3, "metric": "Macro F1", "score": 0.8241011657191226}, {"model_name": "nearest_centroid", "train_fraction": 0.4, "metric": "Macro F1", "score": 0.8203238534972671}, {"model_name": "nearest_centroid", "train_fraction": 0.5, "metric": "Macro F1", "score": 0.8211171843246946}, {"model_name": "nearest_centroid", "train_fraction": 0.6, "metric": "Macro F1", "score": 0.8225846960963459}, {"model_name": "nearest_centroid", "train_fraction": 0.7, "metric": "Macro F1", "score": 0.8218887680465986}, {"model_name": "nearest_centroid", "train_fraction": 0.8, "metric": "Macro F1", "score": 0.8245833410202597}, {"model_name": "nearest_centroid", "train_fraction": 0.9, "metric": "Macro F1", "score": 0.8233497596963959}, {"model_name": "nearest_centroid", "train_fraction": 1.0, "metric": "Macro F1", "score": 0.8229588156715865}]}};
+      var embedOpt = {"mode": "vega-lite"};
+
+      function showError(el, error){
+          el.innerHTML = ('<div style="color:red;">'
+                          + '<p>JavaScript Error: ' + error.message + '</p>'
+                          + "<p>This usually means there's a typo in your chart specification. "
+                          + "See the javascript console for the full traceback.</p>"
+                          + '</div>');
+          throw error;
+      }
+      const el = document.getElementById('vis');
+      vegaEmbed("#vis", spec, embedOpt)
+        .catch(error => showError(el, error));
+    })(vegaEmbed);
+
+  </script>
+</body>
+</html>

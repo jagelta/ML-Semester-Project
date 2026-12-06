@@ -2,6 +2,7 @@ from functools import partial
 import time
 
 from . import experiment_support
+from .data_checks import check_reviews, exclude_review_overlaps, overlap_with_training
 from .experiment_runner import (
     EXPERIMENT_PLAN,
     MODEL_RUNNERS,
@@ -9,8 +10,12 @@ from .experiment_runner import (
     run_final_test_evaluations,
     run_validation_experiments,
 )
+from .models.logistic_regression import SELECTED_PARAMS as LR_SELECTED_PARAMS
+from .models.logistic_regression import TRAINING_SETTINGS as LR_TRAINING_SETTINGS
 from .models.mlp import SELECTED_PARAMS as MLP_SELECTED_PARAMS
 from .models.mlp import TRAINING_SETTINGS as MLP_TRAINING_SETTINGS
+from .models.naive_bayes import SELECTED_PARAMS as NB_SELECTED_PARAMS
+from .models.naive_bayes import TRAINING_SETTINGS as NB_TRAINING_SETTINGS
 from .models.random_forest import TRAINING_SETTINGS as RANDOM_FOREST_TRAINING_SETTINGS
 from .run_manifest import build_manifest, check_datasets, write_manifest
 from .visualize_results import save_result_charts
@@ -25,9 +30,19 @@ def main() -> None:
     test_data = experiment_support.load_reviews("test")
     # Stop before the long run if a table is broken (missing text, odd labels).
     data_summary = check_datasets(training_data, test_data)
+    raw_training_rows = len(training_data)
+    training_data = exclude_review_overlaps(training_data, test_data["text"])
+    removed = raw_training_rows - len(training_data)
+    data_summary["test_reviews_also_in_raw_train"] = data_summary["test_reviews_also_in_train"]
+    data_summary["test_reviews_also_in_train"] = overlap_with_training(training_data, test_data)
+    data_summary["training_rows_removed_for_test_overlap"] = removed
+    data_summary["train_after_filtering"] = check_reviews(training_data, "filtered train")
+    print(f"Removed {removed:,} training rows with exact matches in the test file.", flush=True)
 
     model_settings: dict[str, object] = {
+        "logistic_regression": {**LR_TRAINING_SETTINGS, **LR_SELECTED_PARAMS},
         "mlp": {**MLP_TRAINING_SETTINGS, **MLP_SELECTED_PARAMS},
+        "naive_bayes": {**NB_TRAINING_SETTINGS, **NB_SELECTED_PARAMS},
     }
     runner_overrides: dict[str, ModelRunner] = {}
     if "random_forest" in EXPERIMENT_PLAN.model_names:

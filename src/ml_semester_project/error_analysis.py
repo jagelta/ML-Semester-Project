@@ -32,6 +32,7 @@ import re
 import numpy as np
 import pandas as pd
 
+from .data_checks import exclude_review_overlaps
 from .experiment_runner import EXPERIMENT_PLAN, ExperimentPlan
 from .experiment_support import (
     EVALUATION_SETS,
@@ -410,6 +411,19 @@ def run_error_analysis(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Error rates by group and representative errors for each evaluation set."""
     all_predictions = collect_predictions(stress_predictions, ablation_predictions)
+    filtering = {
+        applied
+        for frame in (stress_predictions, ablation_predictions)
+        if not frame.empty
+        for applied in frame.get("test_overlaps_filtered", pd.Series([False])).unique()
+    }
+    if len(filtering) > 1:
+        raise ValueError(
+            "The prediction files use different training filters. "
+            "Use predictions from the same experiment protocol."
+        )
+    if True in filtering:
+        training_data = exclude_review_overlaps(training_data, test_data["text"])
     group_tables = []
     example_tables = []
     for evaluation_set in evaluation_sets:
@@ -419,7 +433,8 @@ def run_error_analysis(
         if predictions.empty:
             continue
         training_reviews, evaluation_reviews, _ = training_and_evaluation_data(
-            training_data, test_data, evaluation_set, plan
+            training_data, test_data, evaluation_set, plan,
+            exclude_validation_overlaps=True in filtering,
         )
         described = describe_reviews(evaluation_reviews, training_reviews)
         group_tables.append(error_rates_by_group(predictions, described))

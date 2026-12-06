@@ -1,13 +1,19 @@
-model_name,train_fraction,seed,evaluation_set,split_seed,status,training_rows,accuracy,precision_macro,recall_macro,f1_macro,confusion_matrix,reason
-control,1.0,420,test,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",
-control,1.0,421,test,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",
-control,1.0,422,test,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",
-logistic_regression,1.0,420,test,,not_implemented,,,,,,,The logistic regression model is not implemented yet
-logistic_regression,1.0,421,test,,not_implemented,,,,,,,The logistic regression model is not implemented yet
-logistic_regression,1.0,422,test,,not_implemented,,,,,,,The logistic regression model is not implemented yet
-mlp,1.0,420,test,,not_implemented,,,,,,,The MLP model is not implemented yet
-mlp,1.0,421,test,,not_implemented,,,,,,,The MLP model is not implemented yet
-mlp,1.0,422,test,,not_implemented,,,,,,,The MLP model is not implemented yet
-naive_bayes,1.0,420,test,,not_implemented,,,,,,,The Naive Bayes model is not implemented yet
-naive_bayes,1.0,421,test,,not_implemented,,,,,,,The Naive Bayes model is not implemented yet
-naive_bayes,1.0,422,test,,not_implemented,,,,,,,The Naive Bayes model is not implemented yet
+model_name,train_fraction,seed,evaluation_set,split_seed,status,training_rows,accuracy,precision_macro,recall_macro,f1_macro,confusion_matrix
+control,1.0,420,test,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]"
+control,1.0,421,test,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]"
+control,1.0,422,test,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]"
+nearest_centroid,1.0,420,test,,completed,24877,0.80484,0.8057052191394172,0.80484,0.8047018148160914,"[[9728, 2772], [2107, 10393]]"
+nearest_centroid,1.0,421,test,,completed,24877,0.80484,0.8057052191394172,0.80484,0.8047018148160914,"[[9728, 2772], [2107, 10393]]"
+nearest_centroid,1.0,422,test,,completed,24877,0.8048,0.8056624983864871,0.8048,0.8046622021540495,"[[9728, 2772], [2108, 10392]]"
+logistic_regression,1.0,420,test,,completed,24877,0.8816,0.8816295533926147,0.8815999999999999,0.8815977077316217,"[[11075, 1425], [1535, 10965]]"
+logistic_regression,1.0,421,test,,completed,24877,0.8812,0.8812399759088978,0.8812,0.8811968856476391,"[[11079, 1421], [1549, 10951]]"
+logistic_regression,1.0,422,test,,completed,24877,0.88304,0.8830665167836513,0.88304,0.8830379759019957,"[[11090, 1410], [1514, 10986]]"
+mlp,1.0,420,test,,completed,24877,0.88424,0.8848265224150658,0.88424,0.8841958751079707,"[[11297, 1203], [1691, 10809]]"
+mlp,1.0,421,test,,completed,24877,0.88036,0.8803838601101628,0.88036,0.8803581238239546,"[[11054, 1446], [1545, 10955]]"
+mlp,1.0,422,test,,completed,24877,0.88552,0.8857191075861854,0.8855200000000001,0.885505224495019,"[[11211, 1289], [1573, 10927]]"
+naive_bayes,1.0,420,test,,completed,24877,0.8156,0.8202862105506112,0.8156,0.8149230197954677,"[[10951, 1549], [3061, 9439]]"
+naive_bayes,1.0,421,test,,completed,24877,0.8156,0.8202862105506112,0.8156,0.8149230197954677,"[[10951, 1549], [3061, 9439]]"
+naive_bayes,1.0,422,test,,completed,24877,0.8156,0.8202862105506112,0.8156,0.8149230197954677,"[[10951, 1549], [3061, 9439]]"
+random_forest,1.0,420,test,,completed,24877,0.83976,0.8397646012281357,0.8397600000000001,0.8397594574896192,"[[10474, 2026], [1980, 10520]]"
+random_forest,1.0,421,test,,completed,24877,0.83656,0.8365731053489468,0.83656,0.8365584089941764,"[[10418, 2082], [2004, 10496]]"
+random_forest,1.0,422,test,,completed,24877,0.83848,0.8384838213469494,0.83848,0.8384795441246653,"[[10460, 2040], [1998, 10502]]"

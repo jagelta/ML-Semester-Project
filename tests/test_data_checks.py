@@ -3,7 +3,11 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from ml_semester_project.data_checks import check_reviews, overlap_with_training
+from ml_semester_project.data_checks import (
+    check_reviews,
+    exclude_review_overlaps,
+    overlap_with_training,
+)
 
 from synthetic import make_reviews
 
@@ -53,6 +57,16 @@ class OverlapTest(unittest.TestCase):
         result = overlap_with_training(training, evaluation)
         self.assertEqual(result["evaluation_reviews"], 4)
         self.assertGreaterEqual(result["also_in_training"], 2)
+
+    def test_excludes_every_training_match_by_text_and_keeps_review_ids(self):
+        training = pd.DataFrame({
+            "review_id": [6, 7, 8, 9],
+            "text": ["shared", "other", "shared", "other"],
+            "label": [0, 1, 1, 1],
+        })
+        test_text = pd.Series(["shared", "shared", "test only"])
+        filtered = exclude_review_overlaps(training, test_text)
+        pd.testing.assert_frame_equal(filtered, training.loc[[1, 3]])
 
     def test_no_overlap(self):
         training = pd.DataFrame({"text": ["a one", "b two"], "label": [0, 1]})

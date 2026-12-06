@@ -1,49 +1,73 @@
-model_name,evaluation_set,features,min_document_frequency,shared_feature_count,seed,train_fraction,split_seed,validation_fraction,status,training_rows,accuracy,precision_macro,recall_macro,f1_macro,confusion_matrix,run_seconds,reason
-control,validation,unigram,5,25921,420,1.0,420.0,0.1,completed,22500.0,0.5,0.25,0.5,0.3333333333333333,"[[1250, 0], [1250, 0]]",0.0,
-control,validation,unigram,5,25921,421,1.0,420.0,0.1,completed,22500.0,0.5,0.25,0.5,0.3333333333333333,"[[1250, 0], [1250, 0]]",0.0,
-control,validation,unigram,5,25921,422,1.0,420.0,0.1,completed,22500.0,0.5,0.25,0.5,0.3333333333333333,"[[1250, 0], [1250, 0]]",0.0,
-logistic_regression,validation,unigram,5,25921,420,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-logistic_regression,validation,unigram,5,25921,421,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-logistic_regression,validation,unigram,5,25921,422,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-mlp,validation,unigram,5,25921,420,1.0,420.0,0.1,completed,22500.0,0.9016,0.9016658089261345,0.9016,0.9015959693709055,"[[1135, 115], [131, 1119]]",8.6,
-mlp,validation,unigram,5,25921,421,1.0,420.0,0.1,completed,22500.0,0.9048,0.9048093268068896,0.9048,0.9047994516448414,"[[1134, 116], [122, 1128]]",8.3,
-mlp,validation,unigram,5,25921,422,1.0,420.0,0.1,completed,22500.0,0.904,0.9041489854820081,0.9039999999999999,0.9039911518245523,"[[1118, 132], [108, 1142]]",8.2,
-naive_bayes,validation,unigram,5,25921,420,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-naive_bayes,validation,unigram,5,25921,421,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-naive_bayes,validation,unigram,5,25921,422,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-control,validation,unigram+bigram,5,142295,420,1.0,420.0,0.1,completed,22500.0,0.5,0.25,0.5,0.3333333333333333,"[[1250, 0], [1250, 0]]",0.0,
-control,validation,unigram+bigram,5,142295,421,1.0,420.0,0.1,completed,22500.0,0.5,0.25,0.5,0.3333333333333333,"[[1250, 0], [1250, 0]]",0.0,
-control,validation,unigram+bigram,5,142295,422,1.0,420.0,0.1,completed,22500.0,0.5,0.25,0.5,0.3333333333333333,"[[1250, 0], [1250, 0]]",0.0,
-logistic_regression,validation,unigram+bigram,5,142295,420,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-logistic_regression,validation,unigram+bigram,5,142295,421,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-logistic_regression,validation,unigram+bigram,5,142295,422,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-mlp,validation,unigram+bigram,5,142295,420,1.0,420.0,0.1,completed,22500.0,0.9168,0.9168042680757051,0.9168000000000001,0.9167997870074547,"[[1148, 102], [106, 1144]]",61.6,
-mlp,validation,unigram+bigram,5,142295,421,1.0,420.0,0.1,completed,22500.0,0.918,0.9180216702433854,0.9179999999999999,0.9179989372662269,"[[1152, 98], [107, 1143]]",52.8,
-mlp,validation,unigram+bigram,5,142295,422,1.0,420.0,0.1,completed,22500.0,0.916,0.9160170400579608,0.9159999999999999,0.9159991398311919,"[[1149, 101], [109, 1141]]",67.2,
-naive_bayes,validation,unigram+bigram,5,142295,420,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-naive_bayes,validation,unigram+bigram,5,142295,421,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-naive_bayes,validation,unigram+bigram,5,142295,422,1.0,420.0,0.1,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-control,test,unigram,5,27271,420,1.0,,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",0.1,
-control,test,unigram,5,27271,421,1.0,,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",0.1,
-control,test,unigram,5,27271,422,1.0,,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",0.1,
-logistic_regression,test,unigram,5,27271,420,1.0,,,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-logistic_regression,test,unigram,5,27271,421,1.0,,,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-logistic_regression,test,unigram,5,27271,422,1.0,,,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-mlp,test,unigram,5,27271,420,1.0,,,completed,25000.0,0.88496,0.8853236370061977,0.88496,0.8849328522538591,"[[11254, 1246], [1630, 10870]]",13.2,
-mlp,test,unigram,5,27271,421,1.0,,,completed,25000.0,0.88628,0.8866429841452883,0.88628,0.8862533033773106,"[[11270, 1230], [1613, 10887]]",12.7,
-mlp,test,unigram,5,27271,422,1.0,,,completed,25000.0,0.88512,0.8853821239718863,0.8851199999999999,0.88510046229877,"[[11227, 1273], [1599, 10901]]",14.1,
-naive_bayes,test,unigram,5,27271,420,1.0,,,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-naive_bayes,test,unigram,5,27271,421,1.0,,,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-naive_bayes,test,unigram,5,27271,422,1.0,,,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-control,test,unigram+bigram,5,155437,420,1.0,,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",0.1,
-control,test,unigram+bigram,5,155437,421,1.0,,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",0.1,
-control,test,unigram+bigram,5,155437,422,1.0,,,completed,25000.0,0.5,0.25,0.5,0.3333333333333333,"[[12500, 0], [12500, 0]]",0.1,
-logistic_regression,test,unigram+bigram,5,155437,420,1.0,,,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-logistic_regression,test,unigram+bigram,5,155437,421,1.0,,,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-logistic_regression,test,unigram+bigram,5,155437,422,1.0,,,not_implemented,,,,,,,0.0,The logistic_regression model runner does not accept feature settings yet
-mlp,test,unigram+bigram,5,155437,420,1.0,,,completed,25000.0,0.90544,0.9056349020538021,0.90544,0.9054286399369151,"[[11455, 1045], [1319, 11181]]",79.3,
-mlp,test,unigram+bigram,5,155437,421,1.0,,,completed,25000.0,0.90632,0.9063562118649217,0.90632,0.906317912912991,"[[11388, 1112], [1230, 11270]]",97.7,
-mlp,test,unigram+bigram,5,155437,422,1.0,,,completed,25000.0,0.90652,0.9066071479473767,0.90652,0.9065149908488457,"[[11423, 1077], [1260, 11240]]",78.7,
-naive_bayes,test,unigram+bigram,5,155437,420,1.0,,,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-naive_bayes,test,unigram+bigram,5,155437,421,1.0,,,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
-naive_bayes,test,unigram+bigram,5,155437,422,1.0,,,not_implemented,,,,,,,0.0,The naive_bayes model runner does not accept feature settings yet
+model_name,evaluation_set,features,min_document_frequency,shared_feature_count,seed,train_fraction,split_seed,validation_fraction,status,training_rows,accuracy,precision_macro,recall_macro,f1_macro,confusion_matrix,run_seconds
+control,validation,unigram,5,25840,420,1.0,420.0,0.1,completed,22367,0.5012057877813505,0.25060289389067525,0.5,0.33386880856760376,"[[0, 1241], [0, 1247]]",0.0
+control,validation,unigram,5,25840,421,1.0,420.0,0.1,completed,22367,0.5012057877813505,0.25060289389067525,0.5,0.33386880856760376,"[[0, 1241], [0, 1247]]",0.0
+control,validation,unigram,5,25840,422,1.0,420.0,0.1,completed,22367,0.5012057877813505,0.25060289389067525,0.5,0.33386880856760376,"[[0, 1241], [0, 1247]]",0.0
+nearest_centroid,validation,unigram,5,25840,420,1.0,420.0,0.1,completed,22367,0.8231511254019293,0.824382743082927,0.8230764309766485,0.8229588156715864,"[[983, 258], [182, 1065]]",3.2
+nearest_centroid,validation,unigram,5,25840,421,1.0,420.0,0.1,completed,22367,0.8231511254019293,0.824382743082927,0.8230764309766485,0.8229588156715864,"[[983, 258], [182, 1065]]",3.2
+nearest_centroid,validation,unigram,5,25840,422,1.0,420.0,0.1,completed,22367,0.8231511254019293,0.824382743082927,0.8230764309766485,0.8229588156715864,"[[983, 258], [182, 1065]]",3.1
+logistic_regression,validation,unigram,5,25840,420,1.0,420.0,0.1,completed,22367,0.8946945337620579,0.8947057565342024,0.8947016756412005,0.8946944657148304,"[[1114, 127], [135, 1112]]",3.7
+logistic_regression,validation,unigram,5,25840,421,1.0,420.0,0.1,completed,22367,0.8906752411575563,0.8906863989981331,0.8906823596615762,0.8906751705131064,"[[1109, 132], [140, 1107]]",3.8
+logistic_regression,validation,unigram,5,25840,422,1.0,420.0,0.1,completed,22367,0.8918810289389068,0.8918839804281915,0.891885246590205,0.8918810114725944,"[[1109, 132], [137, 1110]]",5.8
+mlp,validation,unigram,5,25840,420,1.0,420.0,0.1,completed,22367,0.8991157556270096,0.8991148486751809,0.8991161381998505,0.8991153481863596,"[[1116, 125], [126, 1121]]",15.2
+mlp,validation,unigram,5,25840,421,1.0,420.0,0.1,completed,22367,0.8995176848874598,0.8995903215319997,0.8995345477009448,0.8995153473344104,"[[1125, 116], [134, 1113]]",15.5
+mlp,validation,unigram,5,25840,422,1.0,420.0,0.1,completed,22367,0.8979099678456591,0.897911549578646,0.8979074355407046,0.897908912324235,"[[1113, 128], [126, 1121]]",10.0
+naive_bayes,validation,unigram,5,25840,420,1.0,420.0,0.1,completed,22367,0.8561093247588425,0.8577824771021525,0.8561918467335303,0.8559604019830058,"[[1105, 136], [222, 1025]]",6.0
+naive_bayes,validation,unigram,5,25840,421,1.0,420.0,0.1,completed,22367,0.8561093247588425,0.8577824771021525,0.8561918467335303,0.8559604019830058,"[[1105, 136], [222, 1025]]",4.2
+naive_bayes,validation,unigram,5,25840,422,1.0,420.0,0.1,completed,22367,0.8561093247588425,0.8577824771021525,0.8561918467335303,0.8559604019830058,"[[1105, 136], [222, 1025]]",3.3
+random_forest,validation,unigram,5,25840,420,1.0,420.0,0.1,completed,22367,0.8352090032154341,0.8352582160534637,0.8352235534501176,0.8352063410211623,"[[1044, 197], [213, 1034]]",11.0
+random_forest,validation,unigram,5,25840,421,1.0,420.0,0.1,completed,22367,0.8420418006430869,0.8420715550557731,0.8420302198281516,0.8420344256852543,"[[1039, 202], [191, 1056]]",11.0
+random_forest,validation,unigram,5,25840,422,1.0,420.0,0.1,completed,22367,0.8348070739549839,0.8348144127377999,0.8348128982563794,0.8348070472685365,"[[1039, 202], [209, 1038]]",10.9
+control,validation,unigram+bigram,5,141817,420,1.0,420.0,0.1,completed,22367,0.5012057877813505,0.25060289389067525,0.5,0.33386880856760376,"[[0, 1241], [0, 1247]]",0.1
+control,validation,unigram+bigram,5,141817,421,1.0,420.0,0.1,completed,22367,0.5012057877813505,0.25060289389067525,0.5,0.33386880856760376,"[[0, 1241], [0, 1247]]",0.0
+control,validation,unigram+bigram,5,141817,422,1.0,420.0,0.1,completed,22367,0.5012057877813505,0.25060289389067525,0.5,0.33386880856760376,"[[0, 1241], [0, 1247]]",0.0
+nearest_centroid,validation,unigram+bigram,5,141817,420,1.0,420.0,0.1,completed,22367,0.8396302250803859,0.840012939958592,0.8395895515877914,0.8395729754756636,"[[1021, 220], [179, 1068]]",10.0
+nearest_centroid,validation,unigram+bigram,5,141817,421,1.0,420.0,0.1,completed,22367,0.8396302250803859,0.840012939958592,0.8395895515877914,0.8395729754756636,"[[1021, 220], [179, 1068]]",10.0
+nearest_centroid,validation,unigram+bigram,5,141817,422,1.0,420.0,0.1,completed,22367,0.8396302250803859,0.840012939958592,0.8395895515877914,0.8395729754756636,"[[1021, 220], [179, 1068]]",9.8
+logistic_regression,validation,unigram+bigram,5,141817,420,1.0,420.0,0.1,completed,22367,0.9067524115755627,0.9067735546055842,0.9067441149653608,0.9067494589615293,"[[1121, 120], [112, 1135]]",10.6
+logistic_regression,validation,unigram+bigram,5,141817,421,1.0,420.0,0.1,completed,22367,0.9067524115755627,0.9067735546055842,0.9067441149653608,0.9067494589615293,"[[1121, 120], [112, 1135]]",9.8
+logistic_regression,validation,unigram+bigram,5,141817,422,1.0,420.0,0.1,completed,22367,0.9067524115755627,0.9067735546055842,0.9067441149653608,0.9067494589615293,"[[1121, 120], [112, 1135]]",13.8
+mlp,validation,unigram+bigram,5,141817,420,1.0,420.0,0.1,completed,22367,0.9091639871382636,0.9091837281993322,0.9091731517446868,0.9091637523489013,"[[1133, 108], [118, 1129]]",48.2
+mlp,validation,unigram+bigram,5,141817,421,1.0,420.0,0.1,completed,22367,0.9139871382636656,0.9139864364941666,0.9139885766128797,0.913986915940995,"[[1135, 106], [108, 1139]]",53.6
+mlp,validation,unigram+bigram,5,141817,422,1.0,420.0,0.1,completed,22367,0.9115755627009646,0.9116331161256509,0.9115905570629785,0.9115741342064774,"[[1139, 102], [118, 1129]]",43.5
+naive_bayes,validation,unigram+bigram,5,141817,420,1.0,420.0,0.1,completed,22367,0.885048231511254,0.88535138934603,0.8850824573658489,0.8850315159654394,"[[1116, 125], [161, 1086]]",9.9
+naive_bayes,validation,unigram+bigram,5,141817,421,1.0,420.0,0.1,completed,22367,0.885048231511254,0.88535138934603,0.8850824573658489,0.8850315159654394,"[[1116, 125], [161, 1086]]",13.5
+naive_bayes,validation,unigram+bigram,5,141817,422,1.0,420.0,0.1,completed,22367,0.885048231511254,0.88535138934603,0.8850824573658489,0.8850315159654394,"[[1116, 125], [161, 1086]]",13.2
+random_forest,validation,unigram+bigram,5,141817,420,1.0,420.0,0.1,completed,22367,0.8512861736334405,0.8513353071616878,0.8512717387160289,0.851276563295671,"[[1049, 192], [178, 1069]]",24.7
+random_forest,validation,unigram+bigram,5,141817,421,1.0,420.0,0.1,completed,22367,0.8553054662379421,0.8554705355613098,0.8552794232346188,0.8552815262912983,"[[1048, 193], [167, 1080]]",19.5
+random_forest,validation,unigram+bigram,5,141817,422,1.0,420.0,0.1,completed,22367,0.8488745980707395,0.8488841355645237,0.8488679034356106,0.8488710823909531,"[[1050, 191], [185, 1062]]",19.2
+control,test,unigram,5,27205,420,1.0,,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]",0.1
+control,test,unigram,5,27205,421,1.0,,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]",0.1
+control,test,unigram,5,27205,422,1.0,,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]",0.1
+nearest_centroid,test,unigram,5,27205,420,1.0,,,completed,24877,0.80484,0.8057052191394172,0.80484,0.8047018148160914,"[[9728, 2772], [2107, 10393]]",6.4
+nearest_centroid,test,unigram,5,27205,421,1.0,,,completed,24877,0.80484,0.8057052191394172,0.80484,0.8047018148160914,"[[9728, 2772], [2107, 10393]]",5.8
+nearest_centroid,test,unigram,5,27205,422,1.0,,,completed,24877,0.8048,0.8056624983864871,0.8048,0.8046622021540495,"[[9728, 2772], [2108, 10392]]",5.8
+logistic_regression,test,unigram,5,27205,420,1.0,,,completed,24877,0.8816,0.8816295533926147,0.8815999999999999,0.8815977077316217,"[[11075, 1425], [1535, 10965]]",6.5
+logistic_regression,test,unigram,5,27205,421,1.0,,,completed,24877,0.8812,0.8812399759088978,0.8812,0.8811968856476391,"[[11079, 1421], [1549, 10951]]",7.6
+logistic_regression,test,unigram,5,27205,422,1.0,,,completed,24877,0.88304,0.8830665167836513,0.88304,0.8830379759019957,"[[11090, 1410], [1514, 10986]]",10.3
+mlp,test,unigram,5,27205,420,1.0,,,completed,24877,0.88424,0.8848265224150658,0.88424,0.8841958751079707,"[[11297, 1203], [1691, 10809]]",17.8
+mlp,test,unigram,5,27205,421,1.0,,,completed,24877,0.88036,0.8803838601101628,0.88036,0.8803581238239546,"[[11054, 1446], [1545, 10955]]",19.1
+mlp,test,unigram,5,27205,422,1.0,,,completed,24877,0.88552,0.8857191075861854,0.8855200000000001,0.885505224495019,"[[11211, 1289], [1573, 10927]]",11.7
+naive_bayes,test,unigram,5,27205,420,1.0,,,completed,24877,0.8156,0.8202862105506112,0.8156,0.8149230197954677,"[[10951, 1549], [3061, 9439]]",6.0
+naive_bayes,test,unigram,5,27205,421,1.0,,,completed,24877,0.8156,0.8202862105506112,0.8156,0.8149230197954677,"[[10951, 1549], [3061, 9439]]",6.0
+naive_bayes,test,unigram,5,27205,422,1.0,,,completed,24877,0.8156,0.8202862105506112,0.8156,0.8149230197954677,"[[10951, 1549], [3061, 9439]]",5.3
+random_forest,test,unigram,5,27205,420,1.0,,,completed,24877,0.83976,0.8397646012281357,0.8397600000000001,0.8397594574896192,"[[10474, 2026], [1980, 10520]]",13.1
+random_forest,test,unigram,5,27205,421,1.0,,,completed,24877,0.83656,0.8365731053489468,0.83656,0.8365584089941764,"[[10418, 2082], [2004, 10496]]",13.2
+random_forest,test,unigram,5,27205,422,1.0,,,completed,24877,0.83848,0.8384838213469494,0.83848,0.8384795441246653,"[[10460, 2040], [1998, 10502]]",14.4
+control,test,unigram+bigram,5,154801,420,1.0,,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]",0.1
+control,test,unigram+bigram,5,154801,421,1.0,,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]",0.1
+control,test,unigram+bigram,5,154801,422,1.0,,,completed,24877,0.5,0.25,0.5,0.3333333333333333,"[[0, 12500], [0, 12500]]",0.0
+nearest_centroid,test,unigram+bigram,5,154801,420,1.0,,,completed,24877,0.83116,0.8315764579090444,0.83116,0.8311069678581363,"[[10168, 2332], [1889, 10611]]",29.6
+nearest_centroid,test,unigram+bigram,5,154801,421,1.0,,,completed,24877,0.83116,0.8315764579090444,0.83116,0.8311069678581363,"[[10168, 2332], [1889, 10611]]",28.2
+nearest_centroid,test,unigram+bigram,5,154801,422,1.0,,,completed,24877,0.83116,0.8315764579090444,0.83116,0.8311069678581363,"[[10168, 2332], [1889, 10611]]",27.2
+logistic_regression,test,unigram+bigram,5,154801,420,1.0,,,completed,24877,0.90512,0.9051237439915925,0.9051199999999999,0.9051197807887414,"[[11295, 1205], [1167, 11333]]",32.9
+logistic_regression,test,unigram+bigram,5,154801,421,1.0,,,completed,24877,0.90516,0.9051643589202389,0.90516,0.9051597449176498,"[[11294, 1206], [1165, 11335]]",29.2
+logistic_regression,test,unigram+bigram,5,154801,422,1.0,,,completed,24877,0.90516,0.9051643589202389,0.90516,0.9051597449176498,"[[11294, 1206], [1165, 11335]]",30.8
+mlp,test,unigram+bigram,5,154801,420,1.0,,,completed,24877,0.90672,0.906740158693049,0.90672,0.9067188442091674,"[[11378, 1122], [1210, 11290]]",68.3
+mlp,test,unigram+bigram,5,154801,421,1.0,,,completed,24877,0.90616,0.9061605094877431,0.90616,0.9061599705717668,"[[11334, 1166], [1180, 11320]]",62.8
+mlp,test,unigram+bigram,5,154801,422,1.0,,,completed,24877,0.9052,0.905205975005225,0.9052,0.9051996505279917,"[[11339, 1161], [1209, 11291]]",84.6
+naive_bayes,test,unigram+bigram,5,154801,420,1.0,,,completed,24877,0.85496,0.8564272347076667,0.8549599999999999,0.8548105817366645,"[[11088, 1412], [2214, 10286]]",19.2
+naive_bayes,test,unigram+bigram,5,154801,421,1.0,,,completed,24877,0.85496,0.8564272347076667,0.8549599999999999,0.8548105817366645,"[[11088, 1412], [2214, 10286]]",18.1
+naive_bayes,test,unigram+bigram,5,154801,422,1.0,,,completed,24877,0.85496,0.8564272347076667,0.8549599999999999,0.8548105817366645,"[[11088, 1412], [2214, 10286]]",10.5
+random_forest,test,unigram+bigram,5,154801,420,1.0,,,completed,24877,0.84968,0.8498432228540548,0.84968,0.8496624646298745,"[[10486, 2014], [1744, 10756]]",20.2
+random_forest,test,unigram+bigram,5,154801,421,1.0,,,completed,24877,0.85,0.8500775122023178,0.85,0.8499916965003714,"[[10532, 1968], [1782, 10718]]",22.6
+random_forest,test,unigram+bigram,5,154801,422,1.0,,,completed,24877,0.8488,0.8489264933906664,0.8488,0.8487862954414704,"[[10491, 2009], [1771, 10729]]",20.3

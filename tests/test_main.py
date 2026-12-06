@@ -32,8 +32,11 @@ class MainRandomForestTest(unittest.TestCase):
             data_dir = Path(directory) / "data"
             output_dir = Path(directory) / "output"
             data_dir.mkdir()
-            for split, rows, seed in (("train", 120, 1), ("test", 40, 2)):
-                make_reviews(rows, seed).drop(columns="review_id").to_parquet(
+            training = make_reviews(120, seed=1)
+            test_reviews = make_reviews(40, seed=2)
+            training.loc[[0, 1], "text"] = test_reviews.loc[0, "text"]
+            for split, reviews in (("train", training), ("test", test_reviews)):
+                reviews.drop(columns="review_id").to_parquet(
                     data_dir / f"{split}-00000-of-00001.parquet", index=False
                 )
 
@@ -51,19 +54,25 @@ class MainRandomForestTest(unittest.TestCase):
 
             runs = pd.read_csv(output_dir / "random-forest-tuning-results.csv")
             self.assertEqual(runs["seed"].tolist(), list(plan.repeat_seeds))
-            self.assertEqual(runs["training_rows"].tolist(), [108, 108])
+            self.assertEqual(runs["training_rows"].tolist(), [106, 106])
             self.assertEqual(runs["validation_rows"].tolist(), [12, 12])
 
             validation = pd.read_csv(output_dir / "validation-results.csv")
-            self.assertEqual(validation["training_rows"].tolist(), [54, 54, 108, 108])
+            self.assertEqual(validation["training_rows"].tolist(), [53, 53, 106, 106])
             test = pd.read_csv(output_dir / "test-results.csv")
-            self.assertEqual(test["training_rows"].tolist(), [120, 120])
+            self.assertEqual(test["training_rows"].tolist(), [118, 118])
             self.assertEqual(test["status"].tolist(), ["completed", "completed"])
             self.assertEqual(build.call_count, len(validation) + len(test))
             for call in build.call_args_list:
                 self.assertEqual(call.kwargs, candidate)
 
+            predictions = pd.read_parquet(output_dir / "test-predictions.parquet")
+            for _, run in predictions.groupby("seed"):
+                self.assertEqual(run["review_id"].tolist(), test_reviews["review_id"].tolist())
             manifest = json.loads((output_dir / "run-manifest.json").read_text())
+            self.assertEqual(manifest["data"]["training_rows_removed_for_test_overlap"], 2)
+            self.assertEqual(manifest["data"]["test_reviews_also_in_raw_train"]["also_in_training"], 1)
+            self.assertEqual(manifest["data"]["test_reviews_also_in_train"]["also_in_training"], 0)
             self.assertEqual(
                 manifest["model_settings"]["random_forest"],
                 {**random_forest.TRAINING_SETTINGS, **candidate},

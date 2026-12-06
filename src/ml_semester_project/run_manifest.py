@@ -108,6 +108,12 @@ def build_manifest(
         "partitions": {
             "train_pool_rows": len(train_pool),
             "validation_rows": len(validation_data),
+            "train_pool_rows_removed_for_validation_overlap": (
+                len(training_data) - len(train_pool) - len(validation_data)
+            ),
+            "validation_reviews_also_in_train_pool": overlap_with_training(
+                train_pool, validation_data
+            )["also_in_training"],
             # Rows each training fraction really contains (see training_subset_size).
             "training_rows_by_fraction": {
                 str(fraction): training_subset_size(len(train_pool), fraction)

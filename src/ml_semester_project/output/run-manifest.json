@@ -1,15 +1,15 @@
 {
-  "created_utc": "2026-11-29T19:24:32+00:00",
-  "runtime_seconds": 218,
+  "created_utc": "2026-12-06T01:24:18+00:00",
+  "runtime_seconds": 1071,
   "code": {
-    "commit": null,
-    "uncommitted_changes": null
+    "commit": "433776ec07095b3bd9eebf382960156f9d7af510",
+    "uncommitted_changes": true
   },
   "environment": {
-    "python": "3.13.18",
-    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.5",
+    "platform": "macOS-27.0-arm64-arm-64bit-Mach-O",
     "packages": {
-      "numpy": "2.5.5",
+      "numpy": "2.5.4",
       "pandas": "3.1.1",
       "scikit-learn": "1.9.1",
       "scipy": "1.18.1",
@@ -44,7 +44,20 @@
     },
     "test_reviews_also_in_train": {
       "evaluation_reviews": 25000,
+      "also_in_training": 0
+    },
+    "test_reviews_also_in_raw_train": {
+      "evaluation_reviews": 25000,
       "also_in_training": 123
+    },
+    "training_rows_removed_for_test_overlap": 123,
+    "train_after_filtering": {
+      "name": "filtered train",
+      "rows": 24877,
+      "negative_reviews": 12405,
+      "positive_reviews": 12472,
+      "balanced": false,
+      "duplicate_texts_within": 96
     }
   },
   "plan": {
@@ -72,28 +85,30 @@
       "nearest_centroid",
       "logistic_regression",
       "mlp",
-      "naive_bayes"
+      "naive_bayes",
+      "random_forest"
     ]
   },
   "partitions": {
-    "train_pool_rows": 22500,
-    "validation_rows": 2500,
+    "train_pool_rows": 22367,
+    "validation_rows": 2488,
+    "train_pool_rows_removed_for_validation_overlap": 22,
+    "validation_reviews_also_in_train_pool": 0,
     "training_rows_by_fraction": {
-      "0.1": 2250,
-      "0.2": 4500,
-      "0.3": 6750,
-      "0.4": 9000,
-      "0.5": 11250,
-      "0.6": 13500,
-      "0.7": 15750,
-      "0.8": 18000,
-      "0.9": 20250,
-      "1.0": 22500
+      "0.1": 2237,
+      "0.2": 4473,
+      "0.3": 6710,
+      "0.4": 8947,
+      "0.5": 11184,
+      "0.6": 13420,
+      "0.7": 15657,
+      "0.8": 17894,
+      "0.9": 20130,
+      "1.0": 22367
     },
-    "final_test_training_rows": 25000
+    "final_test_training_rows": 24877
   },
   "features": {
-    "name": "unigram",
     "ngram_range": [
       1,
       1
@@ -103,20 +118,19 @@
   "experiments": {
     "vocabulary_stress": {
       "min_document_frequency_levels": [
-        5,
+        1,
         10,
-        20,
-        50,
+        30,
         100,
-        200,
-        500
+        300,
+        1000,
+        3000
       ],
-      "reference_level": 5
+      "reference_level": 1
     },
     "ngram_ablation": {
       "feature_arms": [
         {
-          "name": "unigram",
           "ngram_range": [
             1,
             1
@@ -124,7 +138,6 @@
           "min_document_frequency": 5
         },
         {
-          "name": "unigram_bigram",
           "ngram_range": [
             1,
             2
@@ -135,14 +148,37 @@
     }
   },
   "model_settings": {
+    "logistic_regression": {
+      "solver": "lbfgs",
+      "max_iter": 2000,
+      "tol": 0.0001,
+      "C": 10.0
+    },
     "mlp": {
+      "activation": "relu",
+      "solver": "adam",
+      "batch_size": "auto",
       "early_stopping": true,
       "validation_fraction": 0.1,
+      "n_iter_no_change": 3,
+      "max_iter": 50,
+      "tol": 0.0001,
       "hidden_layer_sizes": [
-        64
+        32
       ],
-      "alpha": 0.0001,
-      "max_iter": 200
+      "learning_rate_init": 0.001,
+      "alpha": 0.0001
+    },
+    "naive_bayes": {
+      "fit_prior": true,
+      "alpha": 1.0
+    },
+    "random_forest": {
+      "n_estimators": 100,
+      "max_features": "sqrt",
+      "n_jobs": -1,
+      "max_depth": 80,
+      "min_samples_leaf": 2
     }
   }
 }

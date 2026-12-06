@@ -1,0 +1,73 @@
+{
+  "original_training": {
+    "name": "reviews",
+    "rows": 25000,
+    "negative_reviews": 12500,
+    "positive_reviews": 12500,
+    "balanced": true,
+    "duplicate_texts_within": 96
+  },
+  "filtered_training": {
+    "name": "reviews",
+    "rows": 24877,
+    "negative_reviews": 12405,
+    "positive_reviews": 12472,
+    "balanced": false,
+    "duplicate_texts_within": 96
+  },
+  "fitting_pool": {
+    "name": "reviews",
+    "rows": 22367,
+    "negative_reviews": 11146,
+    "positive_reviews": 11221,
+    "balanced": false,
+    "duplicate_texts_within": 72
+  },
+  "validation": {
+    "name": "reviews",
+    "rows": 2488,
+    "negative_reviews": 1241,
+    "positive_reviews": 1247,
+    "balanced": false,
+    "duplicate_texts_within": 2
+  },
+  "test": {
+    "name": "reviews",
+    "rows": 25000,
+    "negative_reviews": 12500,
+    "positive_reviews": 12500,
+    "balanced": true,
+    "duplicate_texts_within": 199
+  },
+  "removed_training_rows": 123,
+  "raw_train_test": {
+    "evaluation_reviews": 25000,
+    "also_in_training": 123
+  },
+  "filtered_train_test": {
+    "evaluation_reviews": 25000,
+    "also_in_training": 0
+  },
+  "raw_fitting_pool_validation": {
+    "evaluation_reviews": 2488,
+    "also_in_training": 21
+  },
+  "removed_pool_rows": 22,
+  "fitting_pool_validation": {
+    "evaluation_reviews": 2488,
+    "also_in_training": 0
+  },
+  "selected_test_stress_word_frequencies": {
+    "a": 0,
+    "heartwarming": 64,
+    "love": 4449,
+    "story": 7581,
+    "that's": 0,
+    "beautiful": 1800,
+    "to": 23359,
+    "watch": 5438,
+    "and": 24046,
+    "delightful": 252,
+    "listen": 316
+  }
+}

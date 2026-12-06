@@ -47,6 +47,16 @@ class PartitionTest(unittest.TestCase):
             validation["review_id"].tolist(), again_validation["review_id"].tolist()
         )
 
+    def test_matching_validation_text_is_removed_from_the_fitting_pool(self):
+        pool, validation = _split_training_data(self.training, EXPERIMENT_PLAN)
+        duplicated = self.training.copy()
+        duplicated.loc[pool.index[0], "text"] = validation.iloc[0]["text"]
+
+        filtered_pool, same_validation = _split_training_data(duplicated, EXPERIMENT_PLAN)
+
+        pd.testing.assert_frame_equal(same_validation, validation)
+        pd.testing.assert_frame_equal(filtered_pool, pool.iloc[1:])
+
     def test_full_training_fraction_keeps_every_review_for_every_seed(self):
         pool, _ = _split_training_data(self.training, EXPERIMENT_PLAN)
         for seed in EXPERIMENT_PLAN.repeat_seeds:

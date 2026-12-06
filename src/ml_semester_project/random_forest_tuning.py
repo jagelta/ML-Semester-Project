@@ -9,7 +9,7 @@ from .experiment_runner import (
     _split_training_data,
     _stratified_training_subset,
 )
-from .experiment_support import PRIMARY_METRIC, load_reviews, save_table, summarize
+from .experiment_support import PRIMARY_METRIC, load_training_reviews, save_table, summarize
 from .features import REFERENCE_FEATURES, build_vectorizer
 from .models.random_forest import build_classifier
 
@@ -20,6 +20,10 @@ TUNING_CONFIGURATIONS = (
     {**BASE_PARAMS, "max_depth": 60},
     {**BASE_PARAMS, "min_samples_leaf": 1},
     {**BASE_PARAMS, "min_samples_leaf": 5},
+    {**BASE_PARAMS, "max_depth": 30},
+    {**BASE_PARAMS, "max_depth": 80},
+    {**BASE_PARAMS, "min_samples_leaf": 3},
+    {**BASE_PARAMS, "min_samples_leaf": 10},
 )
 
 
@@ -106,7 +110,7 @@ def tune_random_forest(
 
 
 def main() -> None:
-    tune_random_forest(load_reviews("train"))
+    tune_random_forest(load_training_reviews())
 
 
 if __name__ == "__main__":

@@ -311,11 +311,76 @@ def training_size_chart(summary: pd.DataFrame) -> alt.TopLevelMixin:
         (line + spread + points + values).properties(
             title=alt.Title(
                 "MLP accuracy by training-set size",
-                subtitle="Validation: trained on a share of 22,500 reviews. "
-                "Test: trained on all 25,000",
+                subtitle="Validation uses training subsets. Test uses the full training pool.",
             ),
             width=440,
             height=280,
+        )
+    )
+
+
+def all_models_training_size_chart(
+    summary: pd.DataFrame,
+) -> alt.TopLevelMixin | None:
+    """Validation accuracy of every model against the number of training reviews."""
+    data = _label_models(_with_error_bars(summary, "accuracy"))
+    data = data.loc[data["evaluation_set"].eq("validation")]
+    baseline = data.loc[data["model_name"].eq("control"), "accuracy_mean"]
+    baseline_note = (
+        f" The majority baseline stays at {baseline.mean():.3f}."
+        if len(baseline)
+        else ""
+    )
+    data = data.loc[data["model_name"].ne("control")]
+    if data.empty:
+        return None
+    color, shape = _model_encodings(data)
+    x = alt.X(
+        "training_rows:Q",
+        title="Training reviews",
+        axis=alt.Axis(format=",d", tickCount=6),
+        scale=alt.Scale(domain=[0, 1.05 * data["training_rows"].max()], nice=False),
+    )
+    y_title = "Accuracy (mean ± std over 3 seeds)"
+    tooltip = [
+        alt.Tooltip("model:N", title="Model"),
+        alt.Tooltip("training_rows:Q", title="Training reviews", format=","),
+        alt.Tooltip("accuracy_mean:Q", title="Mean accuracy", format=".4f"),
+        alt.Tooltip("accuracy_std:Q", title="Std over seeds", format=".4f"),
+        alt.Tooltip(
+            "accuracy_change_from_full_data:Q",
+            title="Change from full data",
+            format="+.4f",
+        ),
+    ]
+    lines = (
+        alt.Chart(data)
+        .mark_line(strokeWidth=2)
+        .encode(
+            x=x,
+            y=alt.Y("accuracy_mean:Q", title=y_title, scale=alt.Scale(zero=False)),
+            color=color,
+        )
+    )
+    spread = (
+        alt.Chart(data)
+        .mark_rule(strokeWidth=1.5)
+        .encode(x=x, y=alt.Y("lower:Q", title=y_title), y2="upper:Q", color=color)
+    )
+    points = (
+        alt.Chart(data)
+        .mark_point(filled=True, size=80, opacity=1, stroke=SURFACE, strokeWidth=2)
+        .encode(x=x, y="accuracy_mean:Q", color=color, shape=shape, tooltip=tooltip)
+    )
+    return _styled(
+        (lines + spread + points).properties(
+            title=alt.Title(
+                "Accuracy by training-set size, all models",
+                subtitle="Validation set, evaluated at each training fraction."
+                + baseline_note,
+            ),
+            width=440,
+            height=300,
         )
     )
 
@@ -453,15 +518,19 @@ def ngram_ablation_chart(summary: pd.DataFrame) -> alt.TopLevelMixin | None:
         .mark_point(filled=True, size=120, opacity=1, stroke=SURFACE, strokeWidth=2)
         .encode(x="accuracy_mean:Q", y=y, color=color, tooltip=tooltip)
     )
-    value = (
+    # Unigram values go below the line and bigram values above it, so that the two
+    # labels of a model with a small gain do not run into each other.
+    values = [
         alt.Chart()
-        .mark_text(dy=-14, fontSize=11, color=SECONDARY_INK)
+        .mark_text(dy=offset, fontSize=11, color=SECONDARY_INK)
         .encode(
             x="accuracy_mean:Q", y=y, text=alt.Text("accuracy_mean:Q", format=".3f")
         )
-    )
+        .transform_filter(alt.datum.features == arm)
+        for arm, offset in zip(arms, (16, -14))
+    ]
     panels = (
-        alt.layer(connector, spread, points, value, data=data)
+        alt.layer(connector, spread, points, *values, data=data)
         .properties(width=330, height=alt.Step(64))
         .facet(
             column=alt.Column(
@@ -639,6 +708,9 @@ def save_analysis_figures() -> list[Path]:
     training_size = _read("mlp-training-size-summary.csv")
     if training_size is not None:
         charts["mlp-training-size"] = training_size_chart(training_size)
+    all_sizes = _read("training-size-summary.csv")
+    if all_sizes is not None:
+        charts["training-size-all-models"] = all_models_training_size_chart(all_sizes)
     stress = _read("vocabulary-stress-summary.csv")
     if stress is not None:
         charts["vocabulary-stress"] = vocabulary_stress_chart(stress)
