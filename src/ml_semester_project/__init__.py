@@ -28,7 +28,6 @@ def main() -> None:
     test_file = data_dir / "test-00000-of-00001.parquet"
     training_data = experiment_support.load_reviews("train")
     test_data = experiment_support.load_reviews("test")
-    # Stop before the long run if a table is broken (missing text, odd labels).
     data_summary = check_datasets(training_data, test_data)
     raw_training_rows = len(training_data)
     training_data = exclude_review_overlaps(training_data, test_data["text"])

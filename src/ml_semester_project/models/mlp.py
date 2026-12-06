@@ -15,11 +15,10 @@ from ..features import (
     fit_text_pipeline,
 )
 
-# Early stopping reserves a separate holdout from the training reviews.
 TRAINING_SETTINGS: dict[str, Any] = {
     "activation": "relu",
     "solver": "adam",
-    "batch_size": "auto",  # min(200, number of training reviews)
+    "batch_size": "auto",
     "early_stopping": True,
     "validation_fraction": 0.1,
     "n_iter_no_change": 3,
@@ -27,7 +26,6 @@ TRAINING_SETTINGS: dict[str, Any] = {
     "tol": 1e-4,
 }
 
-# Each tuning candidate changes one setting from this starting point.
 BASE_PARAMS: dict[str, Any] = {
     "hidden_layer_sizes": (64,),
     "learning_rate_init": 1e-3,
@@ -45,7 +43,6 @@ TUNING_CONFIGURATIONS: tuple[dict[str, Any], ...] = (
     {**BASE_PARAMS, "alpha": 1.0},
 )
 
-# Winner in output/mlp-tuning-summary.csv.
 SELECTED_PARAMS: dict[str, Any] = {
     "hidden_layer_sizes": (32,),
     "learning_rate_init": 1e-3,

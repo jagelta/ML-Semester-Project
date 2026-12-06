@@ -45,7 +45,7 @@ class BootstrapIntervalTest(unittest.TestCase):
         rng = np.random.default_rng(3)
         values = (rng.random(2000) < 0.8).astype(float)
         low, high = bootstrap_interval(values)
-        expected_width = 2 * 1.96 * np.sqrt(0.8 * 0.2 / 2000)  # about 0.035
+        expected_width = 2 * 1.96 * np.sqrt(0.8 * 0.2 / 2000)
         self.assertLess(low, values.mean())
         self.assertGreater(high, values.mean())
         self.assertAlmostEqual(high - low, expected_width, delta=0.006)
@@ -132,8 +132,6 @@ class PairedDifferencesTest(unittest.TestCase):
         self.assertFalse(paired_differences(predictions).iloc[0]["different"])
 
     def test_pairing_gives_a_narrower_interval_than_two_separate_intervals(self):
-        # Two models that make almost the same mistakes: the difference is tiny and
-        # well measured, although each accuracy alone is uncertain.
         base = make_predictions(4000, {"first": 0.8}, rng_seed=11)
         second = base.copy()
         second["model_name"] = "second"

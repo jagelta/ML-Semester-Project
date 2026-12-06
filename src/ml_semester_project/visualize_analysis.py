@@ -288,7 +288,6 @@ def training_size_chart(summary: pd.DataFrame) -> alt.TopLevelMixin:
             tooltip=tooltip,
         )
     )
-    # Label only the two full-data results; the axis carries the other values.
     full_data = data.loc[data["train_fraction"].eq(1.0)]
     values = (
         alt.Chart(full_data)

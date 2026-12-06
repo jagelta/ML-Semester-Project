@@ -53,5 +53,5 @@ def run_model(
     seed: int,
     features: FeatureConfig = REFERENCE_FEATURES,
 ) -> np.ndarray:
-    del seed  # deterministic: the same training reviews give the same centroids
+    del seed
     return fit_model(training_data, features).predict(evaluation_data["text"])

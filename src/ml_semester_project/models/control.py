@@ -9,8 +9,6 @@ def run_model(
     seed: int,
     features: object = None,
 ) -> np.ndarray:
-    # The majority-class baseline never reads the text, so the seed and the
-    # feature settings do not change its predictions.
     del seed, features
 
     model = DummyClassifier(strategy="most_frequent")

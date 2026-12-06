@@ -7,6 +7,14 @@ changes? We compare majority class and nearest centroid as baselines, logistic
 regression, a multilayer perceptron (MLP), multinomial Naive Bayes, and a random
 forest as the optional extension.
 
+## Team responsibilities
+
+| Team member | Responsibilities |
+| --- | --- |
+| Aakhash | Experiment setup and shared harness, majority-class baseline, random forest |
+| Ritik | Logistic regression, multinomial Naive Bayes, nearest-centroid baseline |
+| Erik | Multilayer perceptron (MLP), unigram vs. unigram-plus-bigram ablation, vocabulary stress test |
+
 ## Dataset
 
 The repository bundles the two labeled Parquet files from the `plain_text`

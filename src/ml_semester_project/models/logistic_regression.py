@@ -28,7 +28,6 @@ TUNING_CONFIGURATIONS: tuple[dict[str, Any], ...] = tuple(
     {"C": value} for value in (1.0, 0.01, 0.03, 0.1, 0.3, 3.0, 10.0, 30.0, 100.0)
 )
 
-# Winner in output/logistic-regression-tuning-summary.csv.
 SELECTED_PARAMS: dict[str, Any] = {"C": 10.0}
 
 
