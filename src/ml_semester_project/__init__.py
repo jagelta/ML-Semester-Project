@@ -47,7 +47,7 @@ def main() -> None:
     if "random_forest" in EXPERIMENT_PLAN.model_names:
         from .random_forest_tuning import tune_random_forest
 
-        print("Tuning the random forest on the validation split.", flush=True)
+        print(f"Tuning the random forest over {EXPERIMENT_PLAN.tuning_folds} folds.", flush=True)
         forest_params = tune_random_forest(training_data, EXPERIMENT_PLAN)
         runner_overrides["random_forest"] = partial(
             MODEL_RUNNERS["random_forest"], params=forest_params

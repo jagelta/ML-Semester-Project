@@ -185,16 +185,16 @@ def tuning_chart(summary: pd.DataFrame) -> alt.TopLevelMixin:
     tooltip = [
         alt.Tooltip("label:N", title="Configuration"),
         alt.Tooltip("accuracy_mean:Q", title="Mean accuracy", format=".4f"),
-        alt.Tooltip("accuracy_std:Q", title="Std over seeds", format=".4f"),
+        alt.Tooltip("accuracy_std:Q", title="Std over folds and seeds", format=".4f"),
         alt.Tooltip("epochs_mean:Q", title="Mean epochs", format=".1f"),
         alt.Tooltip("fit_seconds_mean:Q", title="Mean seconds per fit", format=".0f"),
-        alt.Tooltip("trainable_parameters:Q", title="Parameters", format=","),
+        alt.Tooltip("trainable_parameters:Q", title="Mean parameters per fit", format=",.0f"),
     ]
     base = alt.Chart(data)
     spread = base.mark_rule(strokeWidth=2).encode(
         x=alt.X(
             "lower:Q",
-            title="Validation accuracy (mean ± std over 3 seeds)",
+            title="Cross-validation accuracy (mean ± std)",
             scale=alt.Scale(zero=False, padding=12),
             axis=alt.Axis(format=".3f", tickCount=6),
         ),
@@ -216,7 +216,7 @@ def tuning_chart(summary: pd.DataFrame) -> alt.TopLevelMixin:
     return _styled(
         (spread + points + value).properties(
             title=alt.Title(
-                "MLP tuning: nine configurations, selected on validation data",
+                "MLP tuning by cross-validation",
                 subtitle=starting_point,
             ),
             width=400,

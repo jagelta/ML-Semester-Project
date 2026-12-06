@@ -53,9 +53,10 @@ class MainRandomForestTest(unittest.TestCase):
                 ml_semester_project.main()
 
             runs = pd.read_csv(output_dir / "random-forest-tuning-results.csv")
-            self.assertEqual(runs["seed"].tolist(), list(plan.repeat_seeds))
-            self.assertEqual(runs["training_rows"].tolist(), [106, 106])
-            self.assertEqual(runs["validation_rows"].tolist(), [12, 12])
+            self.assertEqual(runs["seed"].tolist(), list(plan.repeat_seeds) * plan.tuning_folds)
+            self.assertEqual(runs["fold"].unique().tolist(), [1, 2, 3, 4, 5])
+            self.assertTrue((runs["training_rows"] + runs["validation_rows"]).eq(118).all())
+            self.assertEqual(runs.drop_duplicates("fold")["validation_rows"].sum(), 118)
 
             validation = pd.read_csv(output_dir / "validation-results.csv")
             self.assertEqual(validation["training_rows"].tolist(), [53, 53, 106, 106])
@@ -83,6 +84,7 @@ class MainRandomForestTest(unittest.TestCase):
             self.assertEqual(manifest["data"]["training_rows_removed_for_test_overlap"], 2)
             self.assertEqual(manifest["data"]["test_reviews_also_in_raw_train"]["also_in_training"], 1)
             self.assertEqual(manifest["data"]["test_reviews_also_in_train"]["also_in_training"], 0)
+            self.assertEqual(manifest["plan"]["tuning_folds"], 5)
             self.assertEqual(
                 manifest["partitions"]["test_training_rows_by_fraction"], {"0.5": 59, "1.0": 118}
             )

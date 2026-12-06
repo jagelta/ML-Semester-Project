@@ -40,16 +40,18 @@ the training data.
 | Original training file | 25,000 |
 | Training rows removed because their text appears in test | 123 |
 | Eligible reviews for final test training | 24,877 |
-| Stratified validation split (10%, seed 420) | 2,488 |
+| Stratified holdout for the diagnostic validation sweep (10%, seed 420) | 2,488 |
 | Fitting rows removed because their text appears in validation | 22 |
 | Fitting pool for validation runs | 22,367 |
 | Held-out test reviews scored | 25,000 |
 
-We check test text for exact matches and use validation scores to pick
-hyperparameters. The original review IDs are preserved so saved predictions can
-be matched to their text. IMDb splits its train and test files by movie.
-Validation comes from the train file and may share movies with the fitting
-pool. [Dataset audit](src/ml_semester_project/output/dataset-audit.json)
+We check test text for exact matches and use five folds of the eligible training
+reviews to pick hyperparameters. Each fold holds out 4,975 or 4,976 reviews and
+excludes exact text matches from its fitting rows. The original review IDs are
+preserved so saved predictions can be matched to their text. IMDb splits its
+train and test files by movie. The Parquet files lack movie IDs, so our
+review-level validation folds can share movies with their fitting rows.
+[Dataset audit](src/ml_semester_project/output/dataset-audit.json)
 
 ### Dataset citation
 
@@ -101,7 +103,7 @@ The dataset is included, so the experiments can run offline after setup.
 | Primary metric | Accuracy. Each class makes up half the test set, so a constant prediction scores 50%. Macro precision, macro recall, macro F1, and confusion matrices are also saved. |
 | Shared harness | `ExperimentPlan` fixes the splits, training fractions, and seeds. Each model supplies a `run_model` function. The harness applies the same sampling and scoring rules to each model. |
 | Repeat runs | Seeds 420, 421, and 422. Report mean accuracy and sample standard deviation across seeds. |
-| Hyperparameter search | Nine configurations per tuned model, ranked by mean validation accuracy. Experiments reuse the selected settings. The MLP reserves 10% of its training subset for early stopping. |
+| Hyperparameter search | Nine configurations per tuned model, ranked by mean accuracy over five shared stratified folds and three seeds per fold. Vocabulary and weights are fitted on each fold's training rows. Experiments reuse the selected settings. The MLP reserves 10% of its fitting subset for early stopping. |
 | Reference | The full eligible training pool, original review text, unigram features, and the selected hyperparameters. |
 
 The shared vectorizer lowercases reviews and replaces HTML line breaks with
@@ -131,8 +133,8 @@ in the [output directory](src/ml_semester_project/output/).
 
 | Task | Command | Inputs or scope |
 | --- | --- | --- |
-| Tune logistic regression and Naive Bayes | `uv run python -m ml_semester_project.classical_tuning` | Validation only |
-| Tune the MLP | `uv run python -m ml_semester_project.mlp_tuning` | Validation only |
+| Tune logistic regression and Naive Bayes | `uv run python -m ml_semester_project.classical_tuning` | Five-fold cross-validation |
+| Tune the MLP | `uv run python -m ml_semester_project.mlp_tuning` | Five-fold cross-validation |
 | Tune the random forest and sweep training sizes on validation and test | `uv run ml-semester-project` | All models |
 | Summarize training sizes | `uv run python -m ml_semester_project.training_size_summary` | Uses both sweeps from the main run |
 | Run the MLP-only training-size sweep | `uv run python -m ml_semester_project.mlp_training_size` | Saves separate MLP results |
@@ -143,8 +145,8 @@ in the [output directory](src/ml_semester_project/output/).
 | Generate HTML figures | `uv run python -m ml_semester_project.visualize_analysis` | Uses saved summaries |
 | Run unit tests | `uv run python -m unittest discover -s tests -t tests` | Synthetic data and checks against saved results |
 
-The main run tunes the random forest and uses the saved validation winners for
-logistic regression, Naive Bayes, and the MLP. If a standalone search selects a
+The main run tunes the random forest and uses the saved cross-validation winners
+for logistic regression, Naive Bayes, and the MLP. If a standalone search selects a
 different winner, update the corresponding model settings before rerunning the
 comparison.
 

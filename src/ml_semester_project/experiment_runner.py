@@ -38,6 +38,7 @@ class ExperimentPlan:
         "naive_bayes",
         "random_forest",
     )
+    tuning_folds: int = 5
 
 
 @dataclass(frozen=True)

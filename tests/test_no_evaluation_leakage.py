@@ -30,9 +30,9 @@ from ml_semester_project import classical_tuning, mlp_tuning
 from ml_semester_project.experiment_runner import (
     EXPERIMENT_PLAN,
     MODEL_RUNNERS,
-    _split_training_data,
     _stratified_training_subset,
 )
+from ml_semester_project.experiment_support import tuning_partitions
 from ml_semester_project.features import REFERENCE_FEATURES, build_vectorizer
 
 from synthetic import make_reviews
@@ -79,9 +79,10 @@ class EvaluationLeakageTest(unittest.TestCase):
 
     def test_tuning_reuses_training_only_features_across_candidates(self):
         plan = replace(EXPERIMENT_PLAN, repeat_seeds=(421, 420))
-        train_pool, _ = _split_training_data(self.training, plan)
+        partitions = list(tuning_partitions(self.training, plan))
         expected_fits = [
             _stratified_training_subset(train_pool, 1.0, seed)["text"].tolist()
+            for _, train_pool, _ in partitions
             for seed in plan.repeat_seeds
         ]
         searches = {
@@ -99,8 +100,21 @@ class EvaluationLeakageTest(unittest.TestCase):
             with self.subTest(model=model), recorded_vectorizer_fits() as fitted:
                 results = search(self.training, plan)
                 self.assertEqual(fitted, expected_fits)
-                self.assertEqual(results["configuration"].tolist(), [1, 1, 2, 2])
-                self.assertEqual(results["seed"].tolist(), [421, 420, 421, 420])
+                runs = len(expected_fits)
+                self.assertEqual(results["configuration"].tolist(), [1] * runs + [2] * runs)
+                self.assertEqual(results["seed"].tolist(), [421, 420] * (2 * plan.tuning_folds))
+
+    def test_each_review_validates_once_without_exact_matches_in_fitting(self):
+        reviews = self.training.copy()
+        duplicate_ids = reviews.index[:12:2]
+        reviews.loc[duplicate_ids, "text"] = reviews.loc[0, "text"]
+
+        validation_ids = []
+        for _, fitting, validation in tuning_partitions(reviews, EXPERIMENT_PLAN):
+            self.assertEqual(validation["label"].value_counts().to_dict(), {0: 12, 1: 12})
+            self.assertFalse(set(fitting["text"]) & set(validation["text"]))
+            validation_ids.extend(validation["review_id"])
+        self.assertCountEqual(validation_ids, reviews["review_id"])
 
     def fitted_documents(self, runner):
         with recorded_vectorizer_fits() as fitted:

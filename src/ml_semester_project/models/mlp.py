@@ -44,8 +44,8 @@ TUNING_CONFIGURATIONS: tuple[dict[str, Any], ...] = (
 )
 
 SELECTED_PARAMS: dict[str, Any] = {
-    "hidden_layer_sizes": (32,),
-    "learning_rate_init": 1e-3,
+    "hidden_layer_sizes": (64,),
+    "learning_rate_init": 3e-4,
     "alpha": 1e-4,
 }
 

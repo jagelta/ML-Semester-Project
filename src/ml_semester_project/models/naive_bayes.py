@@ -24,7 +24,7 @@ TUNING_CONFIGURATIONS: tuple[dict[str, Any], ...] = tuple(
     {"alpha": value} for value in (1.0, 0.01, 0.03, 0.1, 0.3, 3.0, 10.0, 30.0, 100.0)
 )
 
-SELECTED_PARAMS: dict[str, Any] = {"alpha": 1.0}
+SELECTED_PARAMS: dict[str, Any] = {"alpha": 0.3}
 
 
 def build_classifier(params: Mapping[str, Any] | None = None) -> MultinomialNB:

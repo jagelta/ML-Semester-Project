@@ -126,9 +126,12 @@ class TuningBudgetTest(unittest.TestCase):
                     plan,
                     module.TUNING_CONFIGURATIONS[:2],
                 )
-                self.assertEqual(len(results), 4)
+                self.assertEqual(len(results), 4 * plan.tuning_folds)
                 self.assertEqual(set(results["evaluation_set"]), {"validation"})
-                self.assertEqual(set(results["training_rows"]), {180})
+                self.assertEqual(set(results["training_rows"]), {160})
+                self.assertEqual(set(results["validation_rows"]), {40})
+                summary = summarize_tuning(results)
+                self.assertEqual(summary["runs"].tolist(), [10, 10])
 
     def test_a_tie_goes_to_the_configuration_listed_first(self):
         results = pd.DataFrame(
@@ -138,7 +141,7 @@ class TuningBudgetTest(unittest.TestCase):
                     "configuration": number,
                     "hyperparameter": "alpha",
                     "value": float(number),
-                    "input_features": 10,
+                    "input_features": seed + 10,
                     "seed": seed,
                     "accuracy": accuracy,
                     "f1_macro": accuracy,

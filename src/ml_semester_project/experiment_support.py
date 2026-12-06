@@ -1,6 +1,6 @@
 """Shared data loading, run bookkeeping, and summaries for the experiments."""
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from itertools import product
 from pathlib import Path
 from time import perf_counter
@@ -8,6 +8,7 @@ from time import perf_counter
 import pandas as pd
 from scipy.sparse import csr_matrix
 from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import StratifiedKFold
 
 from .data_checks import exclude_review_overlaps
 from .experiment_runner import (
@@ -57,6 +58,19 @@ def load_training_reviews() -> pd.DataFrame:
     return exclude_review_overlaps(training_data, test_text)
 
 
+def tuning_partitions(
+    training_data: pd.DataFrame, plan: ExperimentPlan
+) -> Iterator[tuple[int, pd.DataFrame, pd.DataFrame]]:
+    splitter = StratifiedKFold(
+        n_splits=plan.tuning_folds, shuffle=True, random_state=plan.split_seed
+    )
+    splits = splitter.split(training_data, training_data["label"])
+    for fold, (fitting_indices, validation_indices) in enumerate(splits, start=1):
+        validation = training_data.iloc[validation_indices]
+        fitting = exclude_review_overlaps(training_data.iloc[fitting_indices], validation["text"])
+        yield fold, fitting, validation
+
+
 def fit_validation_features(
     training_subset: pd.DataFrame,
     validation_data: pd.DataFrame,
@@ -93,12 +107,7 @@ def summarize(
     group_columns: Sequence[str],
     metrics: Sequence[str] = METRICS,
 ) -> pd.DataFrame:
-    """Mean and standard deviation of each metric over the repeat seeds.
-
-    The standard deviation is the sample standard deviation (n - 1 in the
-    denominator). A deterministic model gives the same result for every seed, so
-    its standard deviation is zero.
-    """
+    """Mean and sample standard deviation of each metric within each group."""
     completed = results
     if "status" in results.columns:
         completed = results.loc[results["status"].eq("completed")]

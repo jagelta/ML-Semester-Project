@@ -1,4 +1,4 @@
-"""Select an MLP configuration by mean validation accuracy across repeat seeds."""
+"""Select an MLP configuration by mean validation accuracy across folds and seeds."""
 
 import time
 from typing import Any
@@ -9,7 +9,6 @@ from sklearn.metrics import accuracy_score, f1_score
 from .experiment_runner import (
     EXPERIMENT_PLAN,
     ExperimentPlan,
-    _split_training_data,
     _stratified_training_subset,
 )
 from .experiment_support import (
@@ -18,6 +17,7 @@ from .experiment_support import (
     rank_configurations,
     save_table,
     summarize,
+    tuning_partitions,
 )
 from .models.mlp import BASE_PARAMS, SELECTED_PARAMS, TUNING_CONFIGURATIONS, build_classifier
 
@@ -42,53 +42,57 @@ def run_tuning(
     plan: ExperimentPlan = EXPERIMENT_PLAN,
     configurations: tuple[dict[str, Any], ...] = TUNING_CONFIGURATIONS,
 ) -> pd.DataFrame:
-    """Train and score every configuration with every repeat seed."""
-    train_pool, validation_data = _split_training_data(training_data, plan)
-    actual = validation_data["label"].to_numpy()
+    """Train and score every configuration on every fold and seed."""
     rows = [[] for _ in configurations]
-    for seed in plan.repeat_seeds if configurations else ():
-        training_subset = _stratified_training_subset(train_pool, 1.0, seed)
-        train_labels = training_subset["label"].to_numpy()
-        vectorizer, train_features, validation_features = fit_validation_features(
-            training_subset, validation_data
-        )
-        del vectorizer
-        for number, (params, configuration_rows) in enumerate(
-            zip(configurations, rows), start=1
-        ):
-            network = build_classifier(seed, params)
-            started = time.perf_counter()
-            network.fit(train_features, train_labels)
-            fit_seconds = time.perf_counter() - started
-            predictions = network.predict(validation_features)
-            row = {
-                "configuration": number,
-                **describe_configuration(params),
-                "seed": seed,
-                "evaluation_set": "validation",
-                "split_seed": plan.split_seed,
-                "validation_fraction": plan.validation_fraction,
-                "training_rows": len(training_subset),
-                "input_features": network.coefs_[0].shape[0],
-                "trainable_parameters": sum(
-                    weights.size for weights in network.coefs_ + network.intercepts_
-                ),
-                "epochs": network.n_iter_,
-                "fit_seconds": round(fit_seconds, 1),
-                "accuracy": accuracy_score(actual, predictions),
-                "f1_macro": f1_score(actual, predictions, average="macro"),
-            }
-            configuration_rows.append(row)
-            print(
-                f"configuration {number}/{len(configurations)} "
-                f"({row['changed_hyperparameter']}: layers {row['hidden_layer_sizes']}, "
-                f"lr {row['learning_rate_init']}, alpha {row['alpha']}) seed {seed}: "
-                f"accuracy {row['accuracy']:.4f}, {row['epochs']} epochs, "
-                f"{fit_seconds:.0f}s",
-                flush=True,
+    if not configurations:
+        return pd.DataFrame()
+    for fold, train_pool, validation_data in tuning_partitions(training_data, plan):
+        actual = validation_data["label"].to_numpy()
+        for seed in plan.repeat_seeds:
+            training_subset = _stratified_training_subset(train_pool, 1.0, seed)
+            train_labels = training_subset["label"].to_numpy()
+            vectorizer, train_features, validation_features = fit_validation_features(
+                training_subset, validation_data
             )
-        # Release these sparse matrices before vectorizing the next seed.
-        del train_features, validation_features
+            del vectorizer
+            for number, (params, configuration_rows) in enumerate(
+                zip(configurations, rows), start=1
+            ):
+                network = build_classifier(seed, params)
+                started = time.perf_counter()
+                network.fit(train_features, train_labels)
+                fit_seconds = time.perf_counter() - started
+                predictions = network.predict(validation_features)
+                row = {
+                    "configuration": number,
+                    **describe_configuration(params),
+                    "fold": fold,
+                    "seed": seed,
+                    "evaluation_set": "validation",
+                    "split_seed": plan.split_seed,
+                    "validation_fraction": len(validation_data) / len(training_data),
+                    "validation_rows": len(validation_data),
+                    "training_rows": len(training_subset),
+                    "input_features": network.coefs_[0].shape[0],
+                    "trainable_parameters": sum(
+                        weights.size for weights in network.coefs_ + network.intercepts_
+                    ),
+                    "epochs": network.n_iter_,
+                    "fit_seconds": round(fit_seconds, 1),
+                    "accuracy": accuracy_score(actual, predictions),
+                    "f1_macro": f1_score(actual, predictions, average="macro"),
+                }
+                configuration_rows.append(row)
+                print(
+                    f"configuration {number}/{len(configurations)} "
+                    f"({row['changed_hyperparameter']}: layers {row['hidden_layer_sizes']}, "
+                    f"lr {row['learning_rate_init']}, alpha {row['alpha']}) fold {fold} seed {seed}: "
+                    f"accuracy {row['accuracy']:.4f}, {row['epochs']} epochs, "
+                    f"{fit_seconds:.0f}s",
+                    flush=True,
+                )
+            # Release these sparse matrices before vectorizing the next seed.
+            del train_features, validation_features
     return pd.DataFrame(row for configuration_rows in rows for row in configuration_rows)
 
 
@@ -105,11 +109,13 @@ def summarize_tuning(results: pd.DataFrame) -> pd.DataFrame:
         "hidden_layer_sizes",
         "learning_rate_init",
         "alpha",
-        "input_features",
-        "trainable_parameters",
     ]
     summary = summarize(results, description_columns, ["accuracy", "f1_macro"])
-    effort = results.groupby("configuration")[["epochs", "fit_seconds"]].mean()
+    effort = results.groupby("configuration")[
+        ["input_features", "trainable_parameters", "epochs", "fit_seconds"]
+    ].mean()
+    for dimension in ("input_features", "trainable_parameters"):
+        summary[dimension] = summary["configuration"].map(effort[dimension])
     summary["epochs_mean"] = summary["configuration"].map(effort["epochs"]).round(1)
     summary["fit_seconds_mean"] = (
         summary["configuration"].map(effort["fit_seconds"]).round(1)

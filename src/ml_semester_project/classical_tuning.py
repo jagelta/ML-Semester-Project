@@ -15,7 +15,6 @@ from sklearn.metrics import accuracy_score, f1_score
 from .experiment_runner import (
     EXPERIMENT_PLAN,
     ExperimentPlan,
-    _split_training_data,
     _stratified_training_subset,
 )
 from .experiment_support import (
@@ -24,6 +23,7 @@ from .experiment_support import (
     rank_configurations,
     save_table,
     summarize,
+    tuning_partitions,
 )
 from .models import logistic_regression, naive_bayes
 
@@ -39,61 +39,65 @@ def run_tuning(
     plan: ExperimentPlan = EXPERIMENT_PLAN,
     configurations: tuple[dict[str, Any], ...] | None = None,
 ) -> pd.DataFrame:
-    """Train and score every configuration of one model with every repeat seed."""
+    """Train and score every configuration of one model on every fold and seed."""
     module, hyperparameter = CLASSICAL_MODELS[model_name]
     if configurations is None:
         configurations = module.TUNING_CONFIGURATIONS
-    train_pool, validation_data = _split_training_data(training_data, plan)
-    actual = validation_data["label"].to_numpy()
 
     rows = [[] for _ in configurations]
-    for seed in plan.repeat_seeds if configurations else ():
-        training_subset = _stratified_training_subset(train_pool, 1.0, seed)
-        train_labels = training_subset["label"].to_numpy()
-        vectorizer, train_features, validation_features = fit_validation_features(
-            training_subset, validation_data, module.WEIGHTING
-        )
-        # Predict on the same representation that the fitted pipeline would produce.
-        train_for_prediction = vectorizer.transform(training_subset["text"])
-        for number, (params, configuration_rows) in enumerate(
-            zip(configurations, rows), start=1
-        ):
-            classifier = module.build_classifier(params)
-            started = time.perf_counter()
-            with warnings.catch_warnings():
-                warnings.simplefilter("error", ConvergenceWarning)
-                classifier.fit(train_features, train_labels)
-            fit_seconds = time.perf_counter() - started
-            predictions = classifier.predict(validation_features)
-            iterations = getattr(classifier, "n_iter_", None)
-            row = {
-                "model_name": model_name,
-                "configuration": number,
-                "hyperparameter": hyperparameter,
-                "value": params[hyperparameter],
-                "seed": seed,
-                "evaluation_set": "validation",
-                "split_seed": plan.split_seed,
-                "validation_fraction": plan.validation_fraction,
-                "training_rows": len(training_subset),
-                "input_features": train_features.shape[1],
-                "iterations": None if iterations is None else int(iterations[0]),
-                "fit_seconds": round(fit_seconds, 1),
-                "accuracy": accuracy_score(actual, predictions),
-                "training_accuracy": accuracy_score(
-                    train_labels, classifier.predict(train_for_prediction)
-                ),
-                "f1_macro": f1_score(actual, predictions, average="macro"),
-            }
-            configuration_rows.append(row)
-            print(
-                f"{model_name} {number}/{len(configurations)} "
-                f"({hyperparameter}={params[hyperparameter]}) seed {seed}: "
-                f"accuracy {row['accuracy']:.4f}, {fit_seconds:.0f}s",
-                flush=True,
+    if not configurations:
+        return pd.DataFrame()
+    for fold, train_pool, validation_data in tuning_partitions(training_data, plan):
+        actual = validation_data["label"].to_numpy()
+        for seed in plan.repeat_seeds:
+            training_subset = _stratified_training_subset(train_pool, 1.0, seed)
+            train_labels = training_subset["label"].to_numpy()
+            vectorizer, train_features, validation_features = fit_validation_features(
+                training_subset, validation_data, module.WEIGHTING
             )
-        # Release these sparse matrices before vectorizing the next seed.
-        del vectorizer, train_features, validation_features, train_for_prediction
+            # Predict on the same representation that the fitted pipeline would produce.
+            train_for_prediction = vectorizer.transform(training_subset["text"])
+            for number, (params, configuration_rows) in enumerate(
+                zip(configurations, rows), start=1
+            ):
+                classifier = module.build_classifier(params)
+                started = time.perf_counter()
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error", ConvergenceWarning)
+                    classifier.fit(train_features, train_labels)
+                fit_seconds = time.perf_counter() - started
+                predictions = classifier.predict(validation_features)
+                iterations = getattr(classifier, "n_iter_", None)
+                row = {
+                    "model_name": model_name,
+                    "configuration": number,
+                    "hyperparameter": hyperparameter,
+                    "value": params[hyperparameter],
+                    "fold": fold,
+                    "seed": seed,
+                    "evaluation_set": "validation",
+                    "split_seed": plan.split_seed,
+                    "validation_fraction": len(validation_data) / len(training_data),
+                    "validation_rows": len(validation_data),
+                    "training_rows": len(training_subset),
+                    "input_features": train_features.shape[1],
+                    "iterations": None if iterations is None else int(iterations[0]),
+                    "fit_seconds": round(fit_seconds, 1),
+                    "accuracy": accuracy_score(actual, predictions),
+                    "training_accuracy": accuracy_score(
+                        train_labels, classifier.predict(train_for_prediction)
+                    ),
+                    "f1_macro": f1_score(actual, predictions, average="macro"),
+                }
+                configuration_rows.append(row)
+                print(
+                    f"{model_name} {number}/{len(configurations)} "
+                    f"({hyperparameter}={params[hyperparameter]}) fold {fold} seed {seed}: "
+                    f"accuracy {row['accuracy']:.4f}, {fit_seconds:.0f}s",
+                    flush=True,
+                )
+            # Release these sparse matrices before vectorizing the next seed.
+            del vectorizer, train_features, validation_features, train_for_prediction
     return pd.DataFrame(row for configuration_rows in rows for row in configuration_rows)
 
 
@@ -107,12 +111,12 @@ def summarize_tuning(results: pd.DataFrame) -> pd.DataFrame:
         "configuration",
         "hyperparameter",
         "value",
-        "input_features",
     ]
     summary = summarize(results, description, ["accuracy", "f1_macro"])
     extras = results.groupby("configuration")[
-        ["training_accuracy", "iterations", "fit_seconds"]
+        ["input_features", "training_accuracy", "iterations", "fit_seconds"]
     ].mean()
+    summary["input_features"] = summary["configuration"].map(extras["input_features"])
     for column in ("training_accuracy", "iterations", "fit_seconds"):
         summary[f"{column}_mean"] = summary["configuration"].map(extras[column])
     return rank_configurations(summary, accuracy_decimals=10)
@@ -146,7 +150,7 @@ def main() -> None:
             ].to_string(index=False)
         )
         best = selected_configuration(model_name, summary)
-        print(f"\nBest {model_name} configuration on validation data: {best}")
+        print(f"\nBest {model_name} configuration across validation folds: {best}")
         if best != module.SELECTED_PARAMS:
             print(
                 f"This differs from models.{model_name}.SELECTED_PARAMS. Update it "
