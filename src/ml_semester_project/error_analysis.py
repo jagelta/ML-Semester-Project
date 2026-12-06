@@ -340,7 +340,6 @@ def representative_errors(
     )
     shortest, longest = EXAMPLE_WORD_RANGE
     candidates = candidates.loc[candidates["word_count"].between(shortest, longest)]
-    # The data contain a few repeated reviews; show each text once per model.
     candidates = candidates.sort_values("review_id").drop_duplicates(
         ["model_name", "text"]
     )

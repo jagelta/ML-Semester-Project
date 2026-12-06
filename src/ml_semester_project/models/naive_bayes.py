@@ -24,7 +24,6 @@ TUNING_CONFIGURATIONS: tuple[dict[str, Any], ...] = tuple(
     {"alpha": value} for value in (1.0, 0.01, 0.03, 0.1, 0.3, 3.0, 10.0, 30.0, 100.0)
 )
 
-# Winner in output/naive-bayes-tuning-summary.csv.
 SELECTED_PARAMS: dict[str, Any] = {"alpha": 1.0}
 
 
@@ -39,7 +38,7 @@ def fit_model(
     features: FeatureConfig = REFERENCE_FEATURES,
     params: Mapping[str, Any] | None = None,
 ) -> Pipeline:
-    del seed  # counting words is deterministic
+    del seed
     return fit_text_pipeline(
         training_data,
         build_vectorizer(features, weighting=WEIGHTING),

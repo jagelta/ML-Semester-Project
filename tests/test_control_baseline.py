@@ -35,8 +35,6 @@ class ControlBaselineTest(unittest.TestCase):
                 self.assertEqual(len(predictions), len(self.evaluation))
 
     def test_a_tie_gives_the_same_label_whatever_the_row_order(self):
-        # The real training subsets are balanced, so a tie is the normal case. The
-        # answer must not depend on which class happens to come first in the data.
         answers = {
             run_model(reviews_with_labels(labels), self.evaluation, seed=1)[0].item()
             for labels in ([0, 1] * 5, [1, 0] * 5, [1] * 5 + [0] * 5, [0] * 5 + [1] * 5)
@@ -53,9 +51,6 @@ class ControlBaselineTest(unittest.TestCase):
         )
 
     def test_it_declares_a_features_argument_so_the_ablation_includes_it(self):
-        # The harness decides whether a model can take part in the unigram versus
-        # unigram+bigram ablation by looking for a parameter named "features". A
-        # runner that only accepts **kwargs is reported as not implemented.
         self.assertIn("features", inspect.signature(MODEL_RUNNERS["control"]).parameters)
 
     def test_it_completes_inside_the_ablation_conditions(self):

@@ -37,7 +37,6 @@ from ml_semester_project.features import REFERENCE_FEATURES, build_vectorizer
 
 from synthetic import make_reviews
 
-# Models that never read the review text, so they have nothing to leak into.
 MODELS_WITHOUT_TEXT_FEATURES = {"control"}
 SEED = 420
 
@@ -134,7 +133,6 @@ class EvaluationLeakageTest(unittest.TestCase):
                     )
 
     def test_the_text_reading_models_that_exist_are_really_being_checked(self):
-        # Guards against this whole file passing because the spy saw nothing.
         for name in ("logistic_regression", "mlp", "naive_bayes", "nearest_centroid"):
             with self.subTest(model=name):
                 fitted = self.fitted_documents(MODEL_RUNNERS[name])

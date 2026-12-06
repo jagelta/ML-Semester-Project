@@ -80,7 +80,6 @@ class RareWordRemovalTest(unittest.TestCase):
         training, evaluation, condition = apply_rare_word_removal(
             self.training, self.evaluation, self.frequencies, 2
         )
-        # "acting" and "odd" appear in one training review; "unseen" in none.
         self.assertEqual(training["text"].tolist()[2], "good ")
         self.assertEqual(training["text"].tolist()[5], " film")
         self.assertEqual(evaluation["text"].tolist()[0], "Good,  film!<br /> plot")
@@ -293,7 +292,6 @@ class StressRunTest(unittest.TestCase):
             .tolist(),
             ["not_implemented"],
         )
-        # Validation trains on 90% of the training file; test trains on all of it.
         rows_by_set = finished.groupby("evaluation_set")["training_rows"].first()
         self.assertEqual(rows_by_set["validation"], 90)
         self.assertEqual(rows_by_set["test"], 100)
