@@ -53,7 +53,6 @@ MODEL_RUNNERS: dict[str, ModelRunner] = {
     "logistic_regression": run_logistic_regression,
     "mlp": run_mlp,
     "naive_bayes": run_naive_bayes,
-    # Second baseline: the smallest model that reads the text (see its module).
     "nearest_centroid": run_nearest_centroid,
     "random_forest": run_random_forest,
 }
@@ -108,19 +107,7 @@ def _stratified_training_subset(
     fraction: float,
     seed: int,
 ) -> pd.DataFrame:
-    if not 0 < fraction <= 1:
-        raise ValueError("train_fraction must be greater than 0 and at most 1")
-
-    if fraction == 1:
-        return train_pool.sample(
-            frac=1.0,
-            replace=False,
-            random_state=seed,
-        )
-
-    # Ask scikit-learn for a whole number of reviews. A float train_size is
-    # multiplied and rounded down, so 0.7 of 22,500 reviews (15,749.999...)
-    # silently gave 15,749 reviews instead of 15,750.
+    # A float train_size is rounded down by scikit-learn (0.7 of 22,500 gave 15,749).
     training_rows = training_subset_size(len(train_pool), fraction)
     if training_rows >= len(train_pool):
         return train_pool.sample(frac=1.0, replace=False, random_state=seed)
@@ -149,9 +136,7 @@ def _call_model_runner(
     seed: int,
     features: FeatureConfig | None,
 ) -> np.ndarray:
-    # With features=None the runner is called exactly as before. An experiment
-    # that changes the features (the n-gram ablation) passes a FeatureConfig, and
-    # only runners that declare a `features` parameter can take part in it.
+    # The regular sweep also accepts runners with the original three-argument signature.
     if features is None:
         return runner(training_subset, evaluation_data, seed)
     if "features" not in inspect.signature(runner).parameters:
@@ -210,19 +195,14 @@ def run_experiment(
         )
 
     actual = evaluation_data["label"].to_numpy()
-    prediction_rows = evaluation_data[["review_id", "text", "label"]].rename(
-        columns={"label": "true_label"}
-    ).copy()
-    prediction_rows["evaluation_set"] = evaluation_set
-    prediction_rows["model_name"] = config.model_name
-    prediction_rows["train_fraction"] = config.train_fraction
-    prediction_rows["seed"] = config.seed
-    prediction_rows["split_seed"] = split_seed
-    prediction_rows["validation_fraction"] = (
-        plan.validation_fraction if evaluation_set == "validation" else None
+    prediction_rows = (
+        evaluation_data[["review_id", "text", "label"]]
+        .rename(columns={"label": "true_label"})
+        .assign(
+            **{"validation_fraction": None, **run_details},
+            predicted_label=predictions,
+        )[PREDICTION_COLUMNS]
     )
-    prediction_rows["predicted_label"] = predictions
-    prediction_rows = prediction_rows[PREDICTION_COLUMNS]
 
     return (
         {

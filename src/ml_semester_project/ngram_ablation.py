@@ -1,41 +1,23 @@
-"""Feature ablation: unigram features versus unigram plus bigram features.
+"""Compare unigram features with unigram-plus-bigram features.
 
-Run with:
-
-    uv run python -m ml_semester_project.ngram_ablation
-
-Question it answers: how much does each model gain from seeing pairs of adjacent
-words (for example "not good") in addition to single words?
-
-Only the n-gram range changes between the two arms. Both arms keep an n-gram when
-it appears in at least five training reviews, so the unigram+bigram arm contains
-every unigram feature plus the bigram features. Training size, input text, and
-each model's selected hyperparameters stay at the reference setting.
-
-A model takes part only if its ``run_model`` function accepts a ``features``
-argument and builds its vectorizer from it. Other models are recorded as
-``not_implemented`` with the reason, exactly as the main harness does.
+The minimum document frequency, training data, and model settings match across
+both arms.
 """
 
-import time
 
 import pandas as pd
 
 from .data_checks import exclude_review_overlaps
-from .experiment_runner import (
-    EXPERIMENT_PLAN,
-    ExperimentConfig,
-    ExperimentPlan,
-    run_experiment,
-)
+from .experiment_runner import EXPERIMENT_PLAN, ExperimentPlan
 from .experiment_support import (
     EVALUATION_SETS,
     METRICS,
     PRIMARY_METRIC,
-    compact_predictions,
     load_reviews,
+    run_text_condition,
     save_table,
     summarize,
+    text_condition_tables,
     training_and_evaluation_data,
 )
 from .features import (
@@ -72,53 +54,21 @@ def run_ngram_ablation(
                 "min_document_frequency": features.min_document_frequency,
                 "shared_feature_count": len(vectorizer.vocabulary_),
             }
-            for model_name in plan.model_names:
-                for seed in plan.repeat_seeds:
-                    config = ExperimentConfig(model_name, 1.0, seed)
-                    started = time.perf_counter()
-                    metrics, predictions = run_experiment(
-                        config,
-                        plan,
-                        training_reviews,
-                        evaluation_reviews,
-                        evaluation_set,
-                        split_seed,
-                        features,
-                    )
-                    seconds = time.perf_counter() - started
-                    result_rows.append(
-                        {**metrics, **condition, "run_seconds": round(seconds, 1)}
-                    )
-                    if predictions is not None:
-                        prediction_frames.append(
-                            compact_predictions(
-                                predictions,
-                                features=features.name,
-                                test_overlaps_filtered=True,
-                            )
-                        )
-                    print(
-                        f"{evaluation_set} | {features.name} "
-                        f"({condition['shared_feature_count']:,} shared features) | "
-                        f"{model_name} seed {seed}: "
-                        + (
-                            f"{PRIMARY_METRIC} {metrics[PRIMARY_METRIC]:.4f}, "
-                            f"{seconds:.0f}s"
-                            if metrics["status"] == "completed"
-                            else str(metrics["status"])
-                        ),
-                        flush=True,
-                    )
+            rows, frames = run_text_condition(
+                plan,
+                training_reviews,
+                evaluation_reviews,
+                evaluation_set,
+                split_seed,
+                condition=condition,
+                condition_column="features",
+                condition_label=features.name,
+                features=features,
+            )
+            result_rows.extend(rows)
+            prediction_frames.extend(frames)
 
-    results = pd.DataFrame(result_rows)
-    leading = ["model_name", "evaluation_set", *CONDITION_COLUMNS, "seed"]
-    results = results[leading + [c for c in results.columns if c not in leading]]
-    predictions = (
-        pd.concat(prediction_frames, ignore_index=True)
-        if prediction_frames
-        else pd.DataFrame()
-    )
-    return results, predictions
+    return text_condition_tables(result_rows, prediction_frames, CONDITION_COLUMNS)
 
 
 def summarize_ngram_ablation(results: pd.DataFrame) -> pd.DataFrame:

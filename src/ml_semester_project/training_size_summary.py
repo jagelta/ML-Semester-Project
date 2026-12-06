@@ -1,13 +1,4 @@
-"""Training-size results of every model, as mean and standard deviation over seeds.
-
-Run after the main entry point, which trains every model on every training
-fraction and writes one row per run:
-
-    uv run python -m ml_semester_project.training_size_summary
-
-reads ``output/validation-results.csv`` and ``output/test-results.csv`` and writes
-``output/training-size-summary.csv``. Nothing is trained here.
-"""
+"""Summarize the main sweep and compare each training size with full data."""
 
 import pandas as pd
 

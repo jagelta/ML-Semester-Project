@@ -9,7 +9,13 @@ from .experiment_runner import (
     _split_training_data,
     _stratified_training_subset,
 )
-from .experiment_support import PRIMARY_METRIC, load_training_reviews, save_table, summarize
+from .experiment_support import (
+    PRIMARY_METRIC,
+    load_training_reviews,
+    rank_configurations,
+    save_table,
+    summarize,
+)
 from .features import REFERENCE_FEATURES, build_vectorizer
 from .models.random_forest import build_classifier
 
@@ -80,12 +86,7 @@ def summarize_tuning(results: pd.DataFrame) -> pd.DataFrame:
         ["configuration", *BASE_PARAMS],
         [PRIMARY_METRIC, "f1_macro", "fit_seconds"],
     )
-    ranked = summary.sort_values(
-        [f"{PRIMARY_METRIC}_mean", "configuration"], ascending=[False, True]
-    ).reset_index(drop=True)
-    ranked.insert(0, "rank", ranked.index + 1)
-    ranked["selected"] = ranked["rank"].eq(1)
-    return ranked
+    return rank_configurations(summary)
 
 
 def tune_random_forest(

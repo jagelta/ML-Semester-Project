@@ -1,28 +1,7 @@
-"""Error analysis: which reviews do the models get wrong, and why?
+"""Compare error rates across quartiles of negation, rarity, and mixed polarity.
 
-Run after the vocabulary stress test and the n-gram ablation, because it reads
-the predictions they saved:
-
-    uv run python -m ml_semester_project.error_analysis
-
-Three properties are measured for every evaluation review. They are computed
-from the text alone, with rules fixed before looking at any model error:
-
-* ``negation``: negation cues ("not", "never", "n't", ...) per 100 words.
-* ``rare_words``: share of the review's words that the reference features cannot
-  use, because they appear in fewer than five training reviews (or in none).
-* ``mixed_polarity``: how evenly the review mixes words typical of positive
-  reviews with words typical of negative reviews (0 = one-sided, 0.5 = evenly
-  mixed). The two word lists are learned from the training labels only.
-
-For each property the evaluation reviews are split into four groups of equal
-size, from the lowest values (Q1) to the highest (Q4), and the error rate of every
-model is reported per group, as mean and standard deviation over the repeat
-seeds. A property matters when the error rate grows from Q1 to Q4.
-
-The same table is produced for the unigram+bigram arm of the ablation, which
-links the error categories to a quantitative result: if bigrams help with
-negation, the error rate should drop most in the high-negation group.
+Frequency and polarity are learned from the training split. The prediction files
+supply both the reference condition and the unigram-plus-bigram comparison.
 """
 
 from collections import Counter
@@ -32,7 +11,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from .data_checks import exclude_review_overlaps
+from .data_checks import LABELS, exclude_review_overlaps
 from .experiment_runner import EXPERIMENT_PLAN, ExperimentPlan
 from .experiment_support import (
     EVALUATION_SETS,
@@ -42,10 +21,10 @@ from .experiment_support import (
     training_and_evaluation_data,
 )
 from .features import (
-    HTML_LINE_BREAK_PATTERN,
+    HTML_LINE_BREAK_RE,
     REFERENCE_FEATURES,
     UNIGRAM_BIGRAM_FEATURES,
-    WORD_PATTERN,
+    WORD_RE,
     normalize_text,
 )
 from .vocabulary_stress import REFERENCE_LEVEL, word_document_frequencies
@@ -66,8 +45,6 @@ NEGATION_CUES = (
     "barely",
     "scarcely",
 )
-# A polarity word must appear in at least this many training reviews, so that its
-# class balance is a stable estimate, and each list keeps the most one-sided words.
 POLARITY_MIN_DOCUMENT_FREQUENCY = 100
 POLARITY_LEXICON_SIZE = 300
 
@@ -81,13 +58,18 @@ REFERENCE_CONDITION = "reference"
 BIGRAM_CONDITION = UNIGRAM_BIGRAM_FEATURES.name
 BASELINE_MODEL = "control"
 
-# Representative errors are short enough to read and quote in the report.
 EXAMPLES_PER_CATEGORY = 5
 EXAMPLE_WORD_RANGE = (40, 150)
 
-_WORD = re.compile(WORD_PATTERN)
 _NEGATION = re.compile(r"\b(?:" + "|".join(NEGATION_CUES) + r")\b|\b\w+n['’]t\b")
-_LINE_BREAK = re.compile(HTML_LINE_BREAK_PATTERN, flags=re.IGNORECASE)
+
+
+def _polarity_counts(training_data: pd.DataFrame) -> dict[int, tuple[Counter[str], int]]:
+    counts = {}
+    for label in LABELS:
+        texts = training_data.loc[training_data["label"].eq(label), "text"]
+        counts[label] = (word_document_frequencies(texts), len(texts))
+    return counts
 
 
 def build_polarity_lexicon(
@@ -97,18 +79,25 @@ def build_polarity_lexicon(
 ) -> tuple[frozenset[str], frozenset[str]]:
     """Words most typical of positive and of negative training reviews.
 
-    Each word is scored by the log-odds of appearing in a positive review versus a
-    negative review (with add-one smoothing). The ``size`` highest scores form the
-    positive list and the ``size`` lowest scores form the negative list.
+    Rank words by the log ratio of positive to negative document frequencies
+    after add-one smoothing and normalization by class size.
     """
+    return _polarity_lexicon(
+        _polarity_counts(training_data), size, min_document_frequency
+    )
+
+
+def _polarity_lexicon(
+    counts: dict[int, tuple[Counter[str], int]],
+    size: int | None = None,
+    min_document_frequency: int | None = None,
+) -> tuple[frozenset[str], frozenset[str]]:
     if size is None:
         size = POLARITY_LEXICON_SIZE
     if min_document_frequency is None:
         min_document_frequency = POLARITY_MIN_DOCUMENT_FREQUENCY
-    positive = training_data.loc[training_data["label"].eq(1), "text"]
-    negative = training_data.loc[training_data["label"].eq(0), "text"]
-    positive_frequency = word_document_frequencies(positive)
-    negative_frequency = word_document_frequencies(negative)
+    positive_frequency, positive_rows = counts[1]
+    negative_frequency, negative_rows = counts[0]
 
     scores = {}
     for word in positive_frequency.keys() | negative_frequency.keys():
@@ -116,8 +105,8 @@ def build_polarity_lexicon(
         in_negative = negative_frequency.get(word, 0)
         if in_positive + in_negative < min_document_frequency:
             continue
-        scores[word] = math.log((in_positive + 1) / (len(positive) + 2)) - math.log(
-            (in_negative + 1) / (len(negative) + 2)
+        scores[word] = math.log((in_positive + 1) / (positive_rows + 2)) - math.log(
+            (in_negative + 1) / (negative_rows + 2)
         )
     ranked = sorted(scores, key=lambda word: (scores[word], word))
     size = min(size, len(ranked) // 2)
@@ -133,15 +122,21 @@ def describe_reviews(
     The training reviews are used only to decide which words are rare and which
     words signal each class; the evaluation labels are never used.
     """
-    frequencies = word_document_frequencies(training_data["text"])
-    positive_words, negative_words = build_polarity_lexicon(training_data)
+    counts = _polarity_counts(training_data)
+    negative_frequency, _ = counts[0]
+    positive_frequency, _ = counts[1]
+    frequencies = negative_frequency + positive_frequency
+    other_reviews = training_data.loc[~training_data["label"].isin(LABELS), "text"]
+    frequencies.update(word_document_frequencies(other_reviews))
+    positive_words, negative_words = _polarity_lexicon(counts)
     rare_threshold = REFERENCE_FEATURES.min_document_frequency
 
     rows = []
     for review_id, text in zip(evaluation_data["review_id"], evaluation_data["text"]):
         normalized = normalize_text(text)
-        words = _WORD.findall(normalized)
-        word_count = max(len(words), 1)
+        words = WORD_RE.findall(normalized)
+        word_count = len(words)
+        denominator = max(word_count, 1)
         negations = _NEGATION.findall(normalized)
         rare = [word for word in words if frequencies.get(word, 0) < rare_threshold]
         positive = [word for word in words if word in positive_words]
@@ -150,10 +145,10 @@ def describe_reviews(
         rows.append(
             {
                 "review_id": review_id,
-                "word_count": len(words),
+                "word_count": word_count,
                 "negation_cues": len(negations),
-                "negation_rate": 100 * len(negations) / word_count,
-                "rare_word_share": len(rare) / word_count,
+                "negation_rate": 100 * len(negations) / denominator,
+                "rare_word_share": len(rare) / denominator,
                 "positive_cue_words": len(positive),
                 "negative_cue_words": len(negative),
                 "mixed_polarity_share": (
@@ -234,42 +229,37 @@ def error_rates_by_group(
     merged = predictions.merge(described, on="review_id", how="left")
     merged["positive"] = merged["true_label"].eq(1)
     tables = []
-    groupings = [("all", None), *[(name, f"{name}_group") for name in CATEGORIES]]
-    for category, group_column in groupings:
-        frame = (
-            merged.assign(group="All reviews")
-            if group_column is None
-            else (
-                merged.dropna(subset=[group_column]).rename(
-                    columns={group_column: "group"}
-                )
-            )
-        )
-        measure = CATEGORIES.get(category)
+    group_keys = [*run_keys, "group"]
+    for category, measure in [("all", None), *CATEGORIES.items()]:
+        if measure is None:
+            frame = merged.assign(group="All reviews")
+        else:
+            column = f"{category}_group"
+            frame = merged.dropna(subset=[column]).rename(columns={column: "group"})
         per_seed = (
-            frame.groupby([*run_keys, "group", "seed"], sort=False)["error"]
+            frame.groupby([*group_keys, "seed"], sort=False)["error"]
             .mean()
             .reset_index()
         )
         table = (
-            per_seed.groupby([*run_keys, "group"], sort=False)["error"]
+            per_seed.groupby(group_keys, sort=False)["error"]
             .agg(runs="size", error_rate_mean="mean", error_rate_std="std")
             .reset_index()
         )
-        # A review counts as unstable when the repeat seeds do not all agree.
-        per_review = frame.groupby([*run_keys, "group", "review_id"], sort=False).agg(
-            unstable=("predicted_label", lambda labels: labels.nunique() > 1),
+        per_review = frame.groupby([*group_keys, "review_id"], sort=False).agg(
+            distinct_predictions=("predicted_label", "nunique"),
             positive=("positive", "first"),
             measure=(measure, "first") if measure else ("error", "size"),
         )
-        group_facts = per_review.groupby(level=[*run_keys, "group"], sort=False).agg(
+        per_review["unstable"] = per_review["distinct_predictions"].gt(1)
+        group_facts = per_review.groupby(level=group_keys, sort=False).agg(
             reviews=("unstable", "size"),
             positive_share=("positive", "mean"),
             seed_disagreement_rate=("unstable", "mean"),
             measure_min=("measure", "min"),
             measure_max=("measure", "max"),
         )
-        table = table.merge(group_facts.reset_index(), on=[*run_keys, "group"])
+        table = table.merge(group_facts.reset_index(), on=group_keys)
         if measure is None:
             table[["measure_min", "measure_max"]] = np.nan
         table.insert(3, "category", category)
@@ -375,7 +365,7 @@ def representative_errors(
     table = pd.concat(examples, ignore_index=True)
     table["predicted_label"] = 1 - table["true_label"]
     table["text"] = [
-        " ".join(_LINE_BREAK.sub(" ", text).split()) for text in table["text"]
+        " ".join(HTML_LINE_BREAK_RE.sub(" ", text).split()) for text in table["text"]
     ]
     return table[
         [

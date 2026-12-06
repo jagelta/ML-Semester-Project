@@ -1,19 +1,6 @@
-"""Hyperparameter search for logistic regression and Naive Bayes.
+"""Rank logistic regression and Naive Bayes settings by mean validation accuracy.
 
-Run with:
-
-    uv run python -m ml_semester_project.classical_tuning
-
-The protocol is the one used for the MLP (``mlp_tuning.py``), so the three models
-get a comparable tuning budget:
-
-* nine configurations per model, written down in the model module before any of
-  them is scored;
-* each is trained on the harness training partition (90% of eligible reviews)
-  with every repeat seed and scored on the harness validation partition;
-* the highest mean validation accuracy wins, and a tie goes to the configuration
-  listed first;
-* test text is used only to exclude exact overlaps from the training file.
+Configurations run in their declared order, which breaks accuracy ties.
 """
 
 import time
@@ -31,11 +18,15 @@ from .experiment_runner import (
     _split_training_data,
     _stratified_training_subset,
 )
-from .experiment_support import PRIMARY_METRIC, load_training_reviews, save_table, summarize
-from .features import REFERENCE_FEATURES
+from .experiment_support import (
+    fit_validation_features,
+    load_training_reviews,
+    rank_configurations,
+    save_table,
+    summarize,
+)
 from .models import logistic_regression, naive_bayes
 
-# Model name in the harness -> (module, name of its tuned hyperparameter).
 CLASSICAL_MODELS: dict[str, tuple[ModuleType, str]] = {
     "logistic_regression": (logistic_regression, "C"),
     "naive_bayes": (naive_bayes, "alpha"),
@@ -55,20 +46,26 @@ def run_tuning(
     train_pool, validation_data = _split_training_data(training_data, plan)
     actual = validation_data["label"].to_numpy()
 
-    rows = []
-    for number, params in enumerate(configurations, start=1):
-        for seed in plan.repeat_seeds:
-            training_subset = _stratified_training_subset(train_pool, 1.0, seed)
+    rows = [[] for _ in configurations]
+    for seed in plan.repeat_seeds if configurations else ():
+        training_subset = _stratified_training_subset(train_pool, 1.0, seed)
+        train_labels = training_subset["label"].to_numpy()
+        vectorizer, train_features, validation_features = fit_validation_features(
+            training_subset, validation_data, module.WEIGHTING
+        )
+        # Predict on the same representation that the fitted pipeline would produce.
+        train_for_prediction = vectorizer.transform(training_subset["text"])
+        for number, (params, configuration_rows) in enumerate(
+            zip(configurations, rows), start=1
+        ):
+            classifier = module.build_classifier(params)
             started = time.perf_counter()
             with warnings.catch_warnings():
-                # A configuration that has not converged is not a fair result.
                 warnings.simplefilter("error", ConvergenceWarning)
-                pipeline = module.fit_model(
-                    training_subset, seed, REFERENCE_FEATURES, params
-                )
+                classifier.fit(train_features, train_labels)
             fit_seconds = time.perf_counter() - started
-            predictions = pipeline.predict(validation_data["text"])
-            iterations = getattr(pipeline["classifier"], "n_iter_", None)
+            predictions = classifier.predict(validation_features)
+            iterations = getattr(classifier, "n_iter_", None)
             row = {
                 "model_name": model_name,
                 "configuration": number,
@@ -79,24 +76,25 @@ def run_tuning(
                 "split_seed": plan.split_seed,
                 "validation_fraction": plan.validation_fraction,
                 "training_rows": len(training_subset),
-                "input_features": len(pipeline["features"].vocabulary_),
+                "input_features": train_features.shape[1],
                 "iterations": None if iterations is None else int(iterations[0]),
                 "fit_seconds": round(fit_seconds, 1),
                 "accuracy": accuracy_score(actual, predictions),
                 "training_accuracy": accuracy_score(
-                    training_subset["label"],
-                    pipeline.predict(training_subset["text"]),
+                    train_labels, classifier.predict(train_for_prediction)
                 ),
                 "f1_macro": f1_score(actual, predictions, average="macro"),
             }
-            rows.append(row)
+            configuration_rows.append(row)
             print(
                 f"{model_name} {number}/{len(configurations)} "
                 f"({hyperparameter}={params[hyperparameter]}) seed {seed}: "
                 f"accuracy {row['accuracy']:.4f}, {fit_seconds:.0f}s",
                 flush=True,
             )
-    return pd.DataFrame(rows)
+        # Release these sparse matrices before vectorizing the next seed.
+        del vectorizer, train_features, validation_features, train_for_prediction
+    return pd.DataFrame(row for configuration_rows in rows for row in configuration_rows)
 
 
 def summarize_tuning(results: pd.DataFrame) -> pd.DataFrame:
@@ -117,21 +115,10 @@ def summarize_tuning(results: pd.DataFrame) -> pd.DataFrame:
     ].mean()
     for column in ("training_accuracy", "iterations", "fit_seconds"):
         summary[f"{column}_mean"] = summary["configuration"].map(extras[column])
-    # The mean over seeds of equal accuracies can differ in the last bit, which
-    # must not decide a tie.
-    ranked = (
-        summary.assign(sort_key=summary[f"{PRIMARY_METRIC}_mean"].round(10))
-        .sort_values(["sort_key", "configuration"], ascending=[False, True])
-        .drop(columns="sort_key")
-        .reset_index(drop=True)
-    )
-    ranked.insert(0, "rank", ranked.index + 1)
-    ranked["selected"] = ranked["rank"].eq(1)
-    return ranked
+    return rank_configurations(summary, accuracy_decimals=10)
 
 
 def selected_configuration(model_name: str, summary: pd.DataFrame) -> dict[str, Any]:
-    """The hyperparameters of the best-ranked configuration."""
     module, _ = CLASSICAL_MODELS[model_name]
     best = summary.loc[summary["selected"]].iloc[0]
     return dict(module.TUNING_CONFIGURATIONS[int(best["configuration"]) - 1])

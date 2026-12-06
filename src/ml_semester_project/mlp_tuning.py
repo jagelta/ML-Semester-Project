@@ -1,15 +1,4 @@
-"""Hyperparameter search for the MLP with a fixed budget, selected on validation data.
-
-Run with:
-
-    uv run python -m ml_semester_project.mlp_tuning
-
-Every configuration in ``models.mlp.TUNING_CONFIGURATIONS`` is trained on the
-harness training partition (90% of eligible reviews) with each repeat seed and
-scored on the harness validation partition (the other 10%). Test text is used
-only to exclude exact overlaps. The configuration with the highest mean accuracy is
-the one to record as ``models.mlp.SELECTED_PARAMS``.
-"""
+"""Select an MLP configuration by mean validation accuracy across repeat seeds."""
 
 import time
 from typing import Any
@@ -23,9 +12,14 @@ from .experiment_runner import (
     _split_training_data,
     _stratified_training_subset,
 )
-from .experiment_support import PRIMARY_METRIC, load_training_reviews, save_table, summarize
-from .features import REFERENCE_FEATURES
-from .models.mlp import BASE_PARAMS, SELECTED_PARAMS, TUNING_CONFIGURATIONS, fit_model
+from .experiment_support import (
+    fit_validation_features,
+    load_training_reviews,
+    rank_configurations,
+    save_table,
+    summarize,
+)
+from .models.mlp import BASE_PARAMS, SELECTED_PARAMS, TUNING_CONFIGURATIONS, build_classifier
 
 HYPERPARAMETERS = ["hidden_layer_sizes", "learning_rate_init", "alpha"]
 
@@ -51,15 +45,22 @@ def run_tuning(
     """Train and score every configuration with every repeat seed."""
     train_pool, validation_data = _split_training_data(training_data, plan)
     actual = validation_data["label"].to_numpy()
-    rows = []
-    for number, params in enumerate(configurations, start=1):
-        for seed in plan.repeat_seeds:
-            training_subset = _stratified_training_subset(train_pool, 1.0, seed)
+    rows = [[] for _ in configurations]
+    for seed in plan.repeat_seeds if configurations else ():
+        training_subset = _stratified_training_subset(train_pool, 1.0, seed)
+        train_labels = training_subset["label"].to_numpy()
+        vectorizer, train_features, validation_features = fit_validation_features(
+            training_subset, validation_data
+        )
+        del vectorizer
+        for number, (params, configuration_rows) in enumerate(
+            zip(configurations, rows), start=1
+        ):
+            network = build_classifier(seed, params)
             started = time.perf_counter()
-            pipeline = fit_model(training_subset, seed, REFERENCE_FEATURES, params)
+            network.fit(train_features, train_labels)
             fit_seconds = time.perf_counter() - started
-            predictions = pipeline.predict(validation_data["text"])
-            network = pipeline["mlp"]
+            predictions = network.predict(validation_features)
             row = {
                 "configuration": number,
                 **describe_configuration(params),
@@ -77,7 +78,7 @@ def run_tuning(
                 "accuracy": accuracy_score(actual, predictions),
                 "f1_macro": f1_score(actual, predictions, average="macro"),
             }
-            rows.append(row)
+            configuration_rows.append(row)
             print(
                 f"configuration {number}/{len(configurations)} "
                 f"({row['changed_hyperparameter']}: layers {row['hidden_layer_sizes']}, "
@@ -86,7 +87,9 @@ def run_tuning(
                 f"{fit_seconds:.0f}s",
                 flush=True,
             )
-    return pd.DataFrame(rows)
+        # Release these sparse matrices before vectorizing the next seed.
+        del train_features, validation_features
+    return pd.DataFrame(row for configuration_rows in rows for row in configuration_rows)
 
 
 def summarize_tuning(results: pd.DataFrame) -> pd.DataFrame:
@@ -111,17 +114,10 @@ def summarize_tuning(results: pd.DataFrame) -> pd.DataFrame:
     summary["fit_seconds_mean"] = (
         summary["configuration"].map(effort["fit_seconds"]).round(1)
     )
-    ranked = summary.sort_values(
-        [f"{PRIMARY_METRIC}_mean", "configuration"],
-        ascending=[False, True],
-    ).reset_index(drop=True)
-    ranked.insert(0, "rank", ranked.index + 1)
-    ranked["selected"] = ranked["rank"].eq(1)
-    return ranked
+    return rank_configurations(summary)
 
 
 def selected_configuration(summary: pd.DataFrame) -> dict[str, Any]:
-    """The hyperparameters of the best-ranked configuration."""
     best = summary.loc[summary["selected"]].iloc[0]
     return dict(TUNING_CONFIGURATIONS[int(best["configuration"]) - 1])
 

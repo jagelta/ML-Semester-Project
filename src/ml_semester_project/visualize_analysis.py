@@ -1,17 +1,6 @@
-"""Figures for the MLP tuning, training-size, vocabulary, n-gram, and error results.
+"""Render experiment summaries as HTML charts, with optional PNG and PDF exports.
 
-Run after the experiments, as often as needed (it only reads the saved tables):
-
-    uv run python -m ml_semester_project.visualize_analysis
-
-Every figure is saved as an interactive HTML file with tooltips. If the optional
-package ``vl-convert-python`` is installed, a PNG and a PDF are saved as well, for
-slides and for the LaTeX report:
-
-    uv run --with vl-convert-python python -m ml_semester_project.visualize_analysis
-
-Each model keeps the same color and point shape in every figure, and every value
-shown here is also in the summary CSV next to it.
+Install vl-convert-python to enable static exports.
 """
 
 from pathlib import Path
@@ -19,6 +8,7 @@ from pathlib import Path
 import altair as alt
 import pandas as pd
 
+from .error_analysis import BIGRAM_CONDITION, GROUP_LABELS, REFERENCE_CONDITION
 from .experiment_support import OUTPUT_DIR
 from .features import REFERENCE_FEATURES, UNIGRAM_BIGRAM_FEATURES
 
@@ -54,7 +44,6 @@ CATEGORY_LABELS = {
     "rare_words": "Share of rare words",
     "mixed_polarity": "Mix of positive and negative words",
 }
-GROUP_ORDER = ["Q1 (lowest)", "Q2", "Q3", "Q4 (highest)"]
 GROUP_NOTE = (
     "Reviews are split into four groups of equal size by each property, "
     "from lowest (Q1) to highest (Q4). "
@@ -88,7 +77,8 @@ def _with_error_bars(summary: pd.DataFrame, value: str) -> pd.DataFrame:
 
 
 def _present_models(data: pd.DataFrame) -> list[str]:
-    return [name for name in MODEL_LABELS if name in set(data["model_name"])]
+    names = set(data["model_name"])
+    return [name for name in MODEL_LABELS if name in names]
 
 
 def _model_encodings(data: pd.DataFrame) -> tuple[alt.Color, alt.Shape]:
@@ -566,12 +556,12 @@ def error_groups_chart(
     groups: pd.DataFrame, evaluation_set: str
 ) -> alt.TopLevelMixin | None:
     """Error rate in the four groups of each review property (reference setting)."""
-    data = _error_groups(groups, evaluation_set, "reference")
+    data = _error_groups(groups, evaluation_set, REFERENCE_CONDITION)
     if data.empty:
         return None
     data = _with_error_bars(data, "error_rate")
     color, shape = _model_encodings(data)
-    x = alt.X("group:N", sort=GROUP_ORDER, title=None, axis=alt.Axis(labelAngle=0))
+    x = alt.X("group:N", sort=GROUP_LABELS, title=None, axis=alt.Axis(labelAngle=0))
     y_title = "Error rate (mean ± std over 3 seeds)"
     tooltip = [
         alt.Tooltip("model:N", title="Model"),
@@ -633,13 +623,13 @@ def bigram_effect_chart(
     groups: pd.DataFrame, evaluation_set: str
 ) -> alt.TopLevelMixin | None:
     """Change in error rate when bigrams are added, per group of each property."""
-    data = _error_groups(groups, evaluation_set, UNIGRAM_BIGRAM_FEATURES.name)
+    data = _error_groups(groups, evaluation_set, BIGRAM_CONDITION)
     if data.empty:
         return None
     data = data.assign(change_points=100 * data["error_rate_change_from_reference"])
     color, _ = _model_encodings(data)
     models = [MODEL_LABELS[name] for name in _present_models(data)]
-    x = alt.X("group:N", sort=GROUP_ORDER, title=None, axis=alt.Axis(labelAngle=0))
+    x = alt.X("group:N", sort=GROUP_LABELS, title=None, axis=alt.Axis(labelAngle=0))
     tooltip = [
         alt.Tooltip("model:N", title="Model"),
         alt.Tooltip("property:N", title="Property"),
@@ -701,22 +691,18 @@ def _save(chart: alt.TopLevelMixin, name: str) -> list[Path]:
 
 def save_analysis_figures() -> list[Path]:
     """Build every figure whose summary table exists and return the saved paths."""
-    charts: dict[str, alt.TopLevelMixin | None] = {}
-    tuning = _read("mlp-tuning-summary.csv")
-    if tuning is not None:
-        charts["mlp-tuning"] = tuning_chart(tuning)
-    training_size = _read("mlp-training-size-summary.csv")
-    if training_size is not None:
-        charts["mlp-training-size"] = training_size_chart(training_size)
-    all_sizes = _read("training-size-summary.csv")
-    if all_sizes is not None:
-        charts["training-size-all-models"] = all_models_training_size_chart(all_sizes)
-    stress = _read("vocabulary-stress-summary.csv")
-    if stress is not None:
-        charts["vocabulary-stress"] = vocabulary_stress_chart(stress)
-    ablation = _read("ngram-ablation-summary.csv")
-    if ablation is not None:
-        charts["ngram-ablation"] = ngram_ablation_chart(ablation)
+    summaries = (
+        ("mlp-tuning", "mlp-tuning-summary.csv", tuning_chart),
+        ("mlp-training-size", "mlp-training-size-summary.csv", training_size_chart),
+        ("training-size-all-models", "training-size-summary.csv", all_models_training_size_chart),
+        ("vocabulary-stress", "vocabulary-stress-summary.csv", vocabulary_stress_chart),
+        ("ngram-ablation", "ngram-ablation-summary.csv", ngram_ablation_chart),
+    )
+    charts = {}
+    for name, filename, build_chart in summaries:
+        summary = _read(filename)
+        if summary is not None:
+            charts[name] = build_chart(summary)
     groups = _read("error-analysis-groups.csv")
     if groups is not None:
         charts["error-analysis-groups"] = error_groups_chart(groups, "test")

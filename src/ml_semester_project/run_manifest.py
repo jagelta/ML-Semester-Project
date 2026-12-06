@@ -1,11 +1,4 @@
-"""A record of exactly what produced a set of results.
-
-``output/*.csv`` says what the accuracy was. It does not say which data, library
-versions, seeds, or code produced it, so a number cannot be traced back after the
-code or the data changes. ``build_manifest`` collects those facts and
-``write_manifest`` saves them as ``output/run-manifest.json``, next to the results
-of the same run. Nothing here changes an experiment; it only records.
-"""
+"""Record the code, data, library versions, and settings behind each run."""
 
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -32,11 +25,8 @@ PACKAGES = ("numpy", "pandas", "scikit-learn", "scipy", "pyarrow", "altair")
 
 
 def file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def git_state(directory: Path) -> dict[str, object]:
@@ -114,7 +104,6 @@ def build_manifest(
             "validation_reviews_also_in_train_pool": overlap_with_training(
                 train_pool, validation_data
             )["also_in_training"],
-            # Rows each training fraction really contains (see training_subset_size).
             "training_rows_by_fraction": {
                 str(fraction): training_subset_size(len(train_pool), fraction)
                 for fraction in plan.training_fractions
@@ -122,8 +111,6 @@ def build_manifest(
             "final_test_training_rows": len(training_data),
         },
         "features": asdict(REFERENCE_FEATURES),
-        # Settings of the other experiments, read from the modules that run them,
-        # so this record cannot disagree with what those experiments use.
         "experiments": {
             "vocabulary_stress": {
                 "min_document_frequency_levels": list(MIN_DOCUMENT_FREQUENCY_LEVELS),

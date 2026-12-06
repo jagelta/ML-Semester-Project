@@ -18,13 +18,21 @@ gets a dedicated test.
 """
 
 from contextlib import contextmanager
+from dataclasses import replace
+from functools import partial
 import unittest
 from unittest import mock
 
 import numpy as np
 from sklearn.feature_extraction.text import CountVectorizer
 
-from ml_semester_project.experiment_runner import MODEL_RUNNERS
+from ml_semester_project import classical_tuning, mlp_tuning
+from ml_semester_project.experiment_runner import (
+    EXPERIMENT_PLAN,
+    MODEL_RUNNERS,
+    _split_training_data,
+    _stratified_training_subset,
+)
 from ml_semester_project.features import REFERENCE_FEATURES, build_vectorizer
 
 from synthetic import make_reviews
@@ -69,6 +77,31 @@ class EvaluationLeakageTest(unittest.TestCase):
         self.training, self.evaluation = make_training_and_evaluation()
         self.training_texts = set(self.training["text"])
         self.evaluation_texts = set(self.evaluation["text"])
+
+    def test_tuning_reuses_training_only_features_across_candidates(self):
+        plan = replace(EXPERIMENT_PLAN, repeat_seeds=(421, 420))
+        train_pool, _ = _split_training_data(self.training, plan)
+        expected_fits = [
+            _stratified_training_subset(train_pool, 1.0, seed)["text"].tolist()
+            for seed in plan.repeat_seeds
+        ]
+        searches = {
+            name: partial(
+                classical_tuning.run_tuning,
+                name,
+                configurations=module.TUNING_CONFIGURATIONS[:2],
+            )
+            for name, (module, _) in classical_tuning.CLASSICAL_MODELS.items()
+        }
+        searches["mlp"] = partial(
+            mlp_tuning.run_tuning, configurations=mlp_tuning.TUNING_CONFIGURATIONS[:2]
+        )
+        for model, search in searches.items():
+            with self.subTest(model=model), recorded_vectorizer_fits() as fitted:
+                results = search(self.training, plan)
+                self.assertEqual(fitted, expected_fits)
+                self.assertEqual(results["configuration"].tolist(), [1, 1, 2, 2])
+                self.assertEqual(results["seed"].tolist(), [421, 420, 421, 420])
 
     def fitted_documents(self, runner):
         with recorded_vectorizer_fits() as fitted:

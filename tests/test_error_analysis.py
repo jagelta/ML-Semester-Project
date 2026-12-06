@@ -109,6 +109,16 @@ class ReviewDescriptionTest(unittest.TestCase):
         again = describe_reviews(flipped, self.training).set_index("review_id")
         pd.testing.assert_frame_equal(self.described, again)
 
+    def test_rarity_counts_documents_across_all_training_labels(self):
+        training = reviews(
+            ["common common", "common good", "common bad", "common great", "common"],
+            [0, 1, 0, 1, 2],
+        )
+        evaluation = reviews(["common unseen"], [0])
+        described = describe_reviews(evaluation, training)
+        self.assertEqual(described.loc[0, "rare_word_share"], 0.5)
+        self.assertEqual(described.loc[0, "rare_word_examples"], "unseen")
+
 
 class QuartileGroupsTest(unittest.TestCase):
     def test_groups_have_equal_size_even_with_ties(self):

@@ -1,8 +1,4 @@
-"""Checks that the review tables are what the experiments assume they are.
-
-Each review needs text and a binary sentiment label. The checks also report
-class balance and exact duplicate texts.
-"""
+"""Validate review tables and measure exact text overlap between splits."""
 
 import pandas as pd
 

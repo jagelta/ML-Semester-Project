@@ -24,6 +24,7 @@ from ml_semester_project.ngram_ablation import (
     run_ngram_ablation,
     summarize_ngram_ablation,
 )
+from ml_semester_project.vocabulary_stress import run_vocabulary_stress
 
 from synthetic import make_reviews
 
@@ -178,6 +179,35 @@ class FeatureSettingsTest(unittest.TestCase):
             test_rows.loc["unigram+bigram", "shared_feature_count"],
             test_rows.loc["unigram", "shared_feature_count"],
         )
+
+
+class TextExperimentTest(unittest.TestCase):
+    def test_reference_predictions_match_between_experiments(self):
+        training = make_reviews(200, seed=1)
+        test = make_reviews(40, seed=2)
+        training.loc[0, "text"] = test.loc[0, "text"]
+        plan = replace(
+            EXPERIMENT_PLAN,
+            training_fractions=(0.5,),
+            repeat_seeds=(2, 1),
+            model_names=("logistic_regression", "control"),
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            ablation_runs, ablation = run_ngram_ablation(
+                training, test, plan, arms=(REFERENCE_FEATURES,)
+            )
+            stress_runs, stress = run_vocabulary_stress(training, test, plan, levels=(1,))
+
+        self.assertTrue(ablation["test_overlaps_filtered"].all())
+        self.assertTrue(stress["test_overlaps_filtered"].all())
+        pd.testing.assert_frame_equal(
+            ablation.drop(columns="features"),
+            stress.drop(columns="min_document_frequency"),
+        )
+        for results in (ablation_runs, stress_runs):
+            test_runs = results.loc[results["evaluation_set"].eq("test")]
+            self.assertEqual(test_runs["training_rows"].tolist(), [199] * 4)
+            self.assertEqual(test_runs["seed"].tolist(), [2, 1, 2, 1])
 
 
 class SummaryTest(unittest.TestCase):
