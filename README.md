@@ -1,69 +1,72 @@
 # IMDb Sentiment Analysis
 
-Team 1's semester project compares six models for classifying IMDb reviews as
-positive or negative. The experiments vary training set size and test how
-models respond to rare-word removal and the addition of bigrams.
+CSCI-B 555, Fall 2026 · Team 1
 
-The repository includes the two labeled IMDb splits in
-`src/ml_semester_project/data/`, with 25,000 reviews each.
-[Dataset](https://huggingface.co/datasets/stanfordnlp/imdb) ·
+Which text model stays reliable when the training set shrinks or the vocabulary
+changes? Each observation is an IMDb review with a positive or negative label.
+The two labeled splits are included in `src/ml_semester_project/data/`, with
+25,000 reviews each. [Dataset](https://huggingface.co/datasets/stanfordnlp/imdb) ·
 [Maas et al. (2011)](https://aclanthology.org/P11-1015/)
 
-## Run the project
+## Reproduce the experiments
 
-From the repository root, with Python 3.13 and [uv](https://docs.astral.sh/uv/):
+Use Python 3.13 and [uv](https://docs.astral.sh/uv/) from the repository root.
+Package versions are pinned in [uv.lock](uv.lock).
 
 ```bash
 uv sync
+uv run python -m ml_semester_project.classical_tuning
+uv run python -m ml_semester_project.mlp_tuning
 uv run ml-semester-project
+uv run python -m ml_semester_project.training_size_summary
+uv run python -m ml_semester_project.vocabulary_stress
+uv run python -m ml_semester_project.ngram_ablation
+uv run python -m ml_semester_project.error_analysis
 ```
 
-The main run tunes the random forest, sweeps training sizes, and evaluates all
-six models on the test set. Allow tens of minutes for a full run. It overwrites
-its result files and writes the predictions used by the uncertainty report.
-[Output directory](src/ml_semester_project/output/)
+The main command tunes the random forest and uses the saved validation winners
+for logistic regression, Naive Bayes, and the MLP. The standalone tuning
+commands reproduce those searches. Runs write to
+[`src/ml_semester_project/output/`](src/ml_semester_project/output/), overwriting
+the result files they generate.
 
-Run the unit tests with `uv run python -m unittest discover -s tests -t tests`.
+Run the tests with `uv run python -m unittest discover -s tests -t tests`.
 
-## Results
+## Experiment decisions and results
 
-The archived scores are means over three seeds. The training pool excludes
-reviews whose text exactly matches a test review.
+Accuracy is the primary metric because the test classes are balanced. All
+models use the same held-out test set and the same stratified 10% validation
+split (seed 420). Test text is used for exact-match filtering. Matches to
+evaluation reviews are removed from the fitting pool. Each tuned model gets
+nine configurations, scored on validation accuracy. Runs use seeds 420, 421,
+and 422. The reference uses the full eligible training set, original review
+text, unigram features, and the selected settings.
+[Run manifest](src/ml_semester_project/output/run-manifest.json)
 
-| Model | Test accuracy |
-| --- | ---: |
-| Multilayer perceptron | 88.34% |
-| Logistic regression | 88.19% |
-| Random forest | 83.83% |
-| Naive Bayes | 81.56% |
-| Nearest centroid | 80.48% |
-| Majority-class baseline | 50.00% |
+| Experiment | Design | Results |
+| --- | --- | --- |
+| Training set size | Train on 10% through 100% of the fitting pool in 10-point steps. Compare on validation and evaluate the full-size models on test. | [Learning curves](src/ml_semester_project/output/figures/training-size-all-models.html) |
+| Vocabulary stress | Remove words seen in fewer than 10, 30, 100, 300, 1,000, or 3,000 training reviews. Apply each cutoff to fitting and evaluation text, then retrain to measure how each model learns with fewer words. | [Vocabulary results](src/ml_semester_project/output/vocabulary-stress-summary.csv) |
+| Feature ablation | Compare unigrams with unigrams plus bigrams using the same split, training size, and model settings. | [Ablation results](src/ml_semester_project/output/ngram-ablation-summary.csv) |
+| Error analysis | Compare error rates by negation, rare words, and mixed polarity. Inspect representative errors from those groups. | [Group rates](src/ml_semester_project/output/error-analysis-groups.csv) · [Examples](src/ml_semester_project/output/error-analysis-examples.csv) |
+
+Full-size test accuracy is averaged over the three seeds. SD is in percentage
+points.
+
+| Model | Mean accuracy | SD |
+| --- | ---: | ---: |
+| Multilayer perceptron | 88.34% | 0.269 |
+| Logistic regression | 88.19% | 0.097 |
+| Random forest (extension) | 83.83% | 0.161 |
+| Naive Bayes | 81.56% | 0.000 |
+| Nearest centroid (additional baseline) | 80.48% | 0.002 |
+| Majority-class baseline | 50.00% | 0.000 |
 
 [Per-run scores](src/ml_semester_project/output/test-results.csv) ·
-[Confidence intervals](src/ml_semester_project/output/test-accuracy-intervals.csv) ·
-[Run manifest](src/ml_semester_project/output/run-manifest.json) ·
-[Figures](src/ml_semester_project/output/figures/)
+[Confidence intervals](src/ml_semester_project/output/test-accuracy-intervals.csv)
 
-## Experiment commands
+## Assistance disclosure
 
-| Task | Command |
-| --- | --- |
-| Summarize the training-size sweep | `uv run python -m ml_semester_project.training_size_summary` |
-| Tune logistic regression and Naive Bayes | `uv run python -m ml_semester_project.classical_tuning` |
-| Tune the MLP | `uv run python -m ml_semester_project.mlp_tuning` |
-| Run the MLP-only training-size sweep | `uv run python -m ml_semester_project.mlp_training_size` |
-| Run the vocabulary stress test | `uv run python -m ml_semester_project.vocabulary_stress` |
-| Compare unigrams with unigrams plus bigrams | `uv run python -m ml_semester_project.ngram_ablation` |
-| Analyze errors using the stress and bigram predictions | `uv run python -m ml_semester_project.error_analysis` |
-| Compute test confidence intervals and paired differences | `uv run python -m ml_semester_project.uncertainty_report` |
-| Export figures as HTML, PNG, and PDF | `uv run --with vl-convert-python python -m ml_semester_project.visualize_analysis` |
-
-Current tuning CSVs record classifier fit time in `fit_seconds`. The archived
-logistic regression, Naive Bayes, and MLP times also include vectorizer fitting.
-
-## Experiment notes
-
-- [Splits, baselines, and uncertainty estimates](docs/harness-and-baseline.md)
-- [Logistic regression and Naive Bayes](docs/classical-models-experiments.md)
-- [MLP, vocabulary stress, bigrams, and error analysis](docs/mlp-vocabulary-ngram-experiments.md)
-- [Earlier six-model run](docs/all-models-rerun.md)
+Claude (Anthropic) assisted with portions of the experiment code, runs, and
+documentation. Codex (OpenAI) assisted with refactoring, verification, and
+documentation.
