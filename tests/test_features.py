@@ -16,9 +16,9 @@ LOW_THRESHOLD = FeatureConfig(min_document_frequency=1)
 
 
 class SharedFeaturesTest(unittest.TestCase):
-    def test_reference_setting_is_unigrams_seen_in_five_training_reviews(self):
+    def test_reference_setting_keeps_unigrams_seen_in_one_training_review(self):
         self.assertEqual(REFERENCE_FEATURES.ngram_range, (1, 1))
-        self.assertEqual(REFERENCE_FEATURES.min_document_frequency, 5)
+        self.assertEqual(REFERENCE_FEATURES.min_document_frequency, 1)
         self.assertEqual(UNIGRAM_BIGRAM_FEATURES.ngram_range, (1, 2))
         self.assertEqual(
             UNIGRAM_BIGRAM_FEATURES.min_document_frequency,

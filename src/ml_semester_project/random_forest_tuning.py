@@ -10,7 +10,7 @@ from .experiment_runner import (
 )
 from .experiment_support import (
     PRIMARY_METRIC,
-    load_training_reviews,
+    load_reviews,
     rank_configurations,
     save_table,
     summarize,
@@ -112,7 +112,7 @@ def tune_random_forest(
 
 
 def main() -> None:
-    tune_random_forest(load_training_reviews())
+    tune_random_forest(load_reviews("train"))
 
 
 if __name__ == "__main__":

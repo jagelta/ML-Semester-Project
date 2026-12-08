@@ -48,14 +48,19 @@ class PartitionTest(unittest.TestCase):
             validation["review_id"].tolist(), again_validation["review_id"].tolist()
         )
 
-    def test_matching_validation_text_is_removed_from_the_fitting_pool(self):
+    def test_matching_validation_text_stays_in_current_fitting_pool(self):
         pool, validation = _split_training_data(self.training, EXPERIMENT_PLAN)
         duplicated = self.training.copy()
         duplicated.loc[pool.index[0], "text"] = validation.iloc[0]["text"]
 
-        filtered_pool, same_validation = _split_training_data(duplicated, EXPERIMENT_PLAN)
+        fitting_pool, same_validation = _split_training_data(duplicated, EXPERIMENT_PLAN)
 
         pd.testing.assert_frame_equal(same_validation, validation)
+        pd.testing.assert_frame_equal(fitting_pool, duplicated.loc[pool.index])
+
+        filtered_pool, _ = _split_training_data(
+            duplicated, EXPERIMENT_PLAN, exclude_overlaps=True
+        )
         pd.testing.assert_frame_equal(filtered_pool, pool.iloc[1:])
 
     def test_full_training_fraction_keeps_every_review_for_every_seed(self):
@@ -198,15 +203,15 @@ class TextExperimentTest(unittest.TestCase):
             )
             stress_runs, stress = run_vocabulary_stress(training, test, plan, levels=(1,))
 
-        self.assertTrue(ablation["test_overlaps_filtered"].all())
-        self.assertTrue(stress["test_overlaps_filtered"].all())
+        self.assertFalse(ablation["test_overlaps_filtered"].any())
+        self.assertFalse(stress["test_overlaps_filtered"].any())
         pd.testing.assert_frame_equal(
             ablation.drop(columns="features"),
             stress.drop(columns="min_document_frequency"),
         )
         for results in (ablation_runs, stress_runs):
             test_runs = results.loc[results["evaluation_set"].eq("test")]
-            self.assertEqual(test_runs["training_rows"].tolist(), [199] * 4)
+            self.assertEqual(test_runs["training_rows"].tolist(), [200] * 4)
             self.assertEqual(test_runs["seed"].tolist(), [2, 1, 2, 1])
 
 

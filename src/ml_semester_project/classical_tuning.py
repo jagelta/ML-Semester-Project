@@ -19,7 +19,7 @@ from .experiment_runner import (
 )
 from .experiment_support import (
     fit_validation_features,
-    load_training_reviews,
+    load_reviews,
     rank_configurations,
     save_table,
     summarize,
@@ -129,7 +129,7 @@ def selected_configuration(model_name: str, summary: pd.DataFrame) -> dict[str, 
 
 
 def main() -> None:
-    training_data = load_training_reviews()
+    training_data = load_reviews("train")
     for model_name, (module, _) in CLASSICAL_MODELS.items():
         results = run_tuning(model_name, training_data)
         summary = summarize_tuning(results)

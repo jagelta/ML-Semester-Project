@@ -69,7 +69,7 @@ class RunManifestTest(unittest.TestCase):
         self.assertEqual(stress["min_document_frequency_levels"], sorted(stress["min_document_frequency_levels"]))
         arms = manifest["experiments"]["ngram_ablation"]["feature_arms"]
         self.assertEqual([arm["ngram_range"] for arm in arms], [(1, 1), (1, 2)])
-        self.assertEqual({arm["min_document_frequency"] for arm in arms}, {5})
+        self.assertEqual({arm["min_document_frequency"] for arm in arms}, {1})
 
     def test_manifest_on_the_real_pool_size_records_15750_for_seventy_percent(self):
         reviews = make_reviews(25_000, seed=3)

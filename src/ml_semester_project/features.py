@@ -29,12 +29,11 @@ class FeatureConfig:
 
     ``ngram_range`` (1, 1) uses single words; (1, 2) adds pairs of adjacent words.
     ``min_document_frequency`` is the number of training reviews an n-gram must
-    appear in. Five keeps the unigram+bigram vocabulary small enough to train an
-    MLP on a laptop CPU in about two minutes.
+    appear in. The default keeps every term observed in the fitting reviews.
     """
 
     ngram_range: tuple[int, int] = (1, 1)
-    min_document_frequency: int = 5
+    min_document_frequency: int = 1
 
     @property
     def name(self) -> str:

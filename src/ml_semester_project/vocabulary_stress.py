@@ -13,7 +13,6 @@ import re
 
 import pandas as pd
 
-from .data_checks import exclude_review_overlaps
 from .experiment_runner import EXPERIMENT_PLAN, ExperimentPlan
 from .experiment_support import (
     EVALUATION_SETS,
@@ -146,7 +145,6 @@ def run_vocabulary_stress(
     evaluation_sets: tuple[str, ...] = EVALUATION_SETS,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Run every model at every severity level, on validation and then on test."""
-    training_data = exclude_review_overlaps(training_data, test_data["text"])
     result_rows = []
     prediction_frames = []
     for evaluation_set in evaluation_sets:

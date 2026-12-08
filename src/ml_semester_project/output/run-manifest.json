@@ -1,9 +1,9 @@
 {
-  "created_utc": "2026-12-06T08:09:05+00:00",
-  "runtime_seconds": 660,
+  "created_utc": "2026-12-07T21:25:00+00:00",
+  "runtime_seconds": null,
   "code": {
-    "commit": "c8eefb9f3b66d32db5a1cdc73aea40c6b820c259",
-    "uncommitted_changes": true
+    "commit": "19e8debe9fdb5231a00fd5197b8e16731693b837",
+    "uncommitted_changes": false
   },
   "environment": {
     "python": "3.13.5",
@@ -87,7 +87,8 @@
       "mlp",
       "naive_bayes",
       "random_forest"
-    ]
+    ],
+    "tuning_folds": 5
   },
   "partitions": {
     "train_pool_rows": 22367,
@@ -106,7 +107,19 @@
       "0.9": 20130,
       "1.0": 22367
     },
-    "final_test_training_rows": 24877
+    "final_test_training_rows": 24877,
+    "test_training_rows_by_fraction": {
+      "0.1": 2488,
+      "0.2": 4975,
+      "0.3": 7463,
+      "0.4": 9951,
+      "0.5": 12438,
+      "0.6": 14926,
+      "0.7": 17414,
+      "0.8": 19902,
+      "0.9": 22389,
+      "1.0": 24877
+    }
   },
   "features": {
     "ngram_range": [
@@ -154,6 +167,10 @@
       "tol": 0.0001,
       "C": 10.0
     },
+    "naive_bayes": {
+      "fit_prior": true,
+      "alpha": 1.0
+    },
     "mlp": {
       "activation": "relu",
       "solver": "adam",
@@ -168,10 +185,6 @@
       ],
       "learning_rate_init": 0.001,
       "alpha": 0.0001
-    },
-    "naive_bayes": {
-      "fit_prior": true,
-      "alpha": 1.0
     },
     "random_forest": {
       "n_estimators": 100,

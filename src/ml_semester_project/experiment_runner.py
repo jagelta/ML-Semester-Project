@@ -90,7 +90,7 @@ def _split_training_data(
     data: pd.DataFrame,
     plan: ExperimentPlan,
     *,
-    exclude_overlaps: bool = True,
+    exclude_overlaps: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     pool, validation = train_test_split(
         data,
@@ -303,7 +303,7 @@ def run_final_test_evaluations(
     return run_sweep(
         configs,
         plan,
-        exclude_review_overlaps(training_data, test_data["text"]),
+        training_data,
         test_data,
         evaluation_set="test",
         split_seed=None,

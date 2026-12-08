@@ -120,24 +120,17 @@ class RareWordRemovalTest(unittest.TestCase):
         )
         self.assertEqual(sorted(word_document_frequencies(stressed)), kept)
 
-    def test_levels_up_to_the_shared_minimum_leave_shared_features_unchanged(self):
-        # The shared vectorizer drops words seen in fewer than 5 training reviews,
-        # so deleting those words from the text first must not change its output.
+    def test_reference_keeps_terms_removed_by_a_higher_cutoff(self):
         reviews = make_reviews(200, seed=5)
-        reviews.loc[::9, "text"] += " seldomword"
-        reviews.loc[::50, "text"] += " veryrareword"
+        reviews.loc[0, "text"] += " veryrareword"
         frequencies = word_document_frequencies(reviews["text"])
-        stressed, _, _ = apply_rare_word_removal(reviews, reviews, frequencies, 5)
-        self.assertNotEqual(stressed["text"].tolist(), reviews["text"].tolist())
+        reference, _, _ = apply_rare_word_removal(reviews, reviews, frequencies, 1)
+        stressed, _, _ = apply_rare_word_removal(reviews, reviews, frequencies, 10)
 
-        original_vectorizer = build_vectorizer()
-        stressed_vectorizer = build_vectorizer()
-        original = original_vectorizer.fit_transform(reviews["text"])
-        after = stressed_vectorizer.fit_transform(stressed["text"])
-        self.assertEqual(
-            original_vectorizer.vocabulary_, stressed_vectorizer.vocabulary_
-        )
-        np.testing.assert_allclose(original.toarray(), after.toarray(), rtol=1e-6)
+        reference_vocabulary = build_vectorizer().fit(reference["text"]).vocabulary_
+        stressed_vocabulary = build_vectorizer().fit(stressed["text"]).vocabulary_
+        self.assertIn("veryrareword", reference_vocabulary)
+        self.assertNotIn("veryrareword", stressed_vocabulary)
 
     def test_shared_feature_count_matches_the_fitted_shared_vectorizer(self):
         reviews = make_reviews(300, seed=8)

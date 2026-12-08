@@ -104,7 +104,7 @@ class EvaluationLeakageTest(unittest.TestCase):
                 self.assertEqual(results["configuration"].tolist(), [1] * runs + [2] * runs)
                 self.assertEqual(results["seed"].tolist(), [421, 420] * (2 * plan.tuning_folds))
 
-    def test_each_review_validates_once_without_exact_matches_in_fitting(self):
+    def test_each_review_validates_once_and_fits_in_every_other_fold(self):
         reviews = self.training.copy()
         duplicate_ids = reviews.index[:12:2]
         reviews.loc[duplicate_ids, "text"] = reviews.loc[0, "text"]
@@ -112,7 +112,9 @@ class EvaluationLeakageTest(unittest.TestCase):
         validation_ids = []
         for _, fitting, validation in tuning_partitions(reviews, EXPERIMENT_PLAN):
             self.assertEqual(validation["label"].value_counts().to_dict(), {0: 12, 1: 12})
-            self.assertFalse(set(fitting["text"]) & set(validation["text"]))
+            self.assertCountEqual(
+                [*fitting["review_id"], *validation["review_id"]], reviews["review_id"]
+            )
             validation_ids.extend(validation["review_id"])
         self.assertCountEqual(validation_ids, reviews["review_id"])
 

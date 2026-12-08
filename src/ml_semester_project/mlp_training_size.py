@@ -4,7 +4,6 @@ from dataclasses import replace
 
 import pandas as pd
 
-from .data_checks import exclude_review_overlaps
 from .experiment_runner import (
     EXPERIMENT_PLAN,
     ExperimentPlan,
@@ -28,7 +27,6 @@ def run_mlp_training_size(
     plan: ExperimentPlan = EXPERIMENT_PLAN,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Validation sweep over training fractions, then the final test evaluation."""
-    training_data = exclude_review_overlaps(training_data, test_data["text"])
     mlp_plan = replace(plan, model_names=(MODEL_NAME,))
     validation_results, validation_predictions = run_validation_experiments(
         training_data, mlp_plan

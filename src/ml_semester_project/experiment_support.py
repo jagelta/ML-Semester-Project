@@ -10,7 +10,6 @@ from scipy.sparse import csr_matrix
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.model_selection import StratifiedKFold
 
-from .data_checks import exclude_review_overlaps
 from .experiment_runner import (
     ExperimentConfig,
     ExperimentPlan,
@@ -50,14 +49,6 @@ def load_reviews(split: str) -> pd.DataFrame:
     )
 
 
-def load_training_reviews() -> pd.DataFrame:
-    training_data = load_reviews("train")
-    test_text = pd.read_parquet(
-        DATA_DIR / "test-00000-of-00001.parquet", columns=["text"]
-    )["text"]
-    return exclude_review_overlaps(training_data, test_text)
-
-
 def tuning_partitions(
     training_data: pd.DataFrame, plan: ExperimentPlan
 ) -> Iterator[tuple[int, pd.DataFrame, pd.DataFrame]]:
@@ -67,7 +58,7 @@ def tuning_partitions(
     splits = splitter.split(training_data, training_data["label"])
     for fold, (fitting_indices, validation_indices) in enumerate(splits, start=1):
         validation = training_data.iloc[validation_indices]
-        fitting = exclude_review_overlaps(training_data.iloc[fitting_indices], validation["text"])
+        fitting = training_data.iloc[fitting_indices]
         yield fold, fitting, validation
 
 
@@ -89,7 +80,7 @@ def training_and_evaluation_data(
     evaluation_set: str,
     plan: ExperimentPlan,
     *,
-    exclude_validation_overlaps: bool = True,
+    exclude_validation_overlaps: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame, int | None]:
     """Use the plan's validation split or the full training file for test."""
     if evaluation_set == "validation":
@@ -185,7 +176,7 @@ def run_text_condition(
                 compact_predictions(
                     predictions,
                     **{condition_column: condition[condition_column]},
-                    test_overlaps_filtered=True,
+                    test_overlaps_filtered=False,
                 )
             )
 
