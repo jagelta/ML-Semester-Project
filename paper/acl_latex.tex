@@ -12,7 +12,7 @@
 
 
 \title{Which IMDb Sentiment Models Hold Up as Training Data or Vocabulary Shrinks?}
-\author{Aakhash Ganesh \and Ritik Nehra \and Erik Vera \\ Team 1, CSCI-B 555}
+\author{Aakhash Ganesh \and Ritik Nehra \and Erik Vera \\ Team 1, CSCI-B 555 \\ Code: \url{https://github.com/jagelta/ML-Semester-Project}}
 \begin{document}
 \maketitle
 \linenumbers
@@ -21,11 +21,11 @@ We compare six classifiers for positive and negative IMDb reviews as we reduce t
 set or restrict the vocabulary. We report accuracy under each condition and the change from
 each model's reference score. With 10\% of the fitting pool, logistic regression has the
 highest observed accuracy on validation (85.81\%) and on the official test set
-(85.65\%). At the 1,000-review vocabulary cutoff, the paired interval for the difference
+(85.65\%). At the $k=1{,}000$ document-frequency cutoff, the paired interval for the difference
 between logistic regression and the multilayer perceptron (MLP) spans zero. The MLP leads
-at cutoffs of 10, 30, and 100 reviews. Logistic regression leads at the 3,000-review cutoff.
+at $k=10$, 30, and 100 document-frequency cutoffs. Logistic regression leads at the $k=3{,}000$ document-frequency cutoff.
 Nearest centroid has the smallest accuracy loss among text models in the 10\% test
-condition and at the 1,000-review vocabulary cutoff. At full size, logistic regression has the highest observed test accuracy in
+condition and at the $k=1{,}000$ document-frequency cutoff. At full size, logistic regression has the highest observed test accuracy in
 both feature arms, with paired intervals against the MLP spanning zero. Bigrams improve all
 five text models. Reviews with both positive and negative cues remain difficult in both arms.
 
@@ -126,9 +126,9 @@ Tuned model & Candidates & Accuracy (\%) \\
 \label{tab:tuning}
 \end{table}
 
-Table~\ref{tab:tuning} reports the cross-validation scores used to choose settings. Each
-winning mean is within 0.14\% of its runner-up on the accuracy scale. Another set of folds could
-yield different settings with the same candidate budget.
+Table~\ref{tab:tuning} reports the cross-validation scores used to choose settings. For each tuned model, the selected configuration had the highest mean validation accuracy.
+Its lead over the runner-up was at most 0.14 percentage points. Another set of folds
+could yield different settings with the same candidate budget.
 
 The main experiment runs both size sweeps, using stratified, seed-matched subsets across
 models at 10\% to 100\% in steps of 10\% of the fitting pool. Vocabulary stress and n-gram ablation save
@@ -312,7 +312,7 @@ The majority baseline is omitted from the plots. It scores 50\% with zero SD at 
 \end{figure*}
 
 \subsection{Vocabulary}
-At k = 1,000, the remaining training vocabulary has 519 types, which cover 68.63\% of pooled
+At $k=1{,}000$, the remaining training vocabulary has 519 types, which cover 68.63\% of pooled
 test-token occurrences. Logistic regression correctly classifies a net 0.08\% more reviews than the MLP. Nearest
 centroid loses the least accuracy among text models at this threshold, but finishes below both.
 Figure~\ref{fig:stress}(b) shows accuracy across the vocabulary thresholds.
@@ -487,17 +487,17 @@ negative in all runs with either representation. The review combines rare words 
 \section{Discussion and limitations}
 Table~\ref{tab:test-conditions} distinguishes three questions about reliability. If the goal
 is the highest accuracy with few labels, logistic regression is the stronger candidate
-with 10\% of the fitting pool. At the 1,000-review vocabulary cutoff the test gap between it
+with 10\% of the fitting pool. At the $k=1{,}000$ document-frequency cutoff the test gap between it
 and the MLP is small, and the paired interval leaves their order uncertain. If the goal
 is to minimize change from the full-data score, nearest centroid changes less at both the 10\% fitting fraction
-and the 1,000-review vocabulary cutoff, although it makes more mistakes overall. The majority model illustrates
+and the $k=1{,}000$ document-frequency cutoff, although it makes more mistakes overall. The majority model illustrates
 the limit of that criterion: a constant prediction gives a stable 50\% score. For decisions
 made on individual reviews, label agreement provides additional information beyond either
 accuracy or its change (Figure~\ref{fig:stability}).
 
 The relative ranking depends on the split and condition. On validation, the MLP leads by
 observed mean at 30--100\%. On the official test size sweep, it leads at 80--90\%. It also
-leads at vocabulary cutoffs of 10--100 fitting reviews, while logistic regression leads at
+leads at document-frequency cutoffs from $k=10$ to $k=100$, while logistic regression leads at
 the strongest restriction. At full size on the official test set, logistic regression has
 the highest observed mean in both feature arms, with both paired intervals against the MLP
 spanning zero.
@@ -522,11 +522,11 @@ which comparisons generalize.
 \section{Conclusion}
 The most accurate classifier under stress and the one that changes least can differ.
 Logistic regression leads with 10\% of the fitting pool, reaching 85.81\% on validation and 85.65\% on
-the official test set. Its lead at the 1,000-review vocabulary cutoff is uncertain. It leads
-at 3,000, while the MLP leads at cutoffs of 10, 30, and 100. Logistic regression has the
+the official test set. Its lead at the $k=1{,}000$ document-frequency cutoff is uncertain. It leads
+at $k=3{,}000$, while the MLP leads at $k=10$, 30, and 100 document-frequency cutoffs. Logistic regression has the
 highest observed full-size official-test mean with both feature arms, with paired intervals
-against the MLP spanning zero. Nearest centroid has the smallest absolute score change among
-text models at the 10\% test fraction and the 1,000-review vocabulary cutoff, from a lower reference.
+against the MLP spanning zero. Our answer to the research question is therefore that logistic regression is the most reliable choice when labels or words become scarce, and the MLP is as good or slightly better when enough of both remain. Nearest centroid has the smallest absolute score change among
+text models at the 10\% test fraction and the $k=1{,}000$ document-frequency cutoff, from a lower reference.
 Bigrams improve every text model, while reviews that mix positive and negative cues remain
 difficult in both arms.
 
@@ -537,7 +537,7 @@ shared TF-IDF features, the MLP, vocabulary stress, the n-gram ablation, and the
 code, runs, and documentation. Codex assisted with refactoring, verification, documentation, and
 manuscript editing. All team members reviewed all of the work.
 
-The project repository includes the experiment code, IMDb data, saved results, and report source.
+The \href{https://github.com/jagelta/ML-Semester-Project}{project repository}\footnote{\url{https://github.com/jagelta/ML-Semester-Project}} includes the experiment code, IMDb data, saved results, and report source.
 The README provides the project commands for fitting the models, running the vocabulary
 and n-gram experiments, regenerating the analyses, and compiling the report. The full-size official-test sweep rows agree with the standalone test metrics and
 confusion matrices for every model and seed. The run manifest records the dataset checksums,
