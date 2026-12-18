@@ -137,6 +137,8 @@ training, validation, and held-out test evaluation:
 uv run ml-semester-project
 ```
 
+> **The findings are in the validation-results.csv and test-results.csv in the output of the program.**
+
 The logistic regression, Naive Bayes, MLP, and random forest settings used by
 this run were selected in validation runs and are recorded in the model files.
 The command uses those fixed settings, runs both the validation and official-test training-size sweeps,
