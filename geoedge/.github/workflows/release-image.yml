@@ -1,5 +1,9 @@
 name: geoedge-release-image
 
+# These workflows are written for GeoEdge as a repository of its own: every path is relative to the geoedge folder.
+# GitHub reads workflows only from the root of a repository, so they do not run while GeoEdge is a subfolder of another
+# repository. To use them, make geoedge its own repository (or copy them to a repository root and prefix the paths).
+#
 # Publishes the fleet image when you push a tag such as geoedge-v0.3.0: to GitHub Container Registry always, and to
 # Amazon ECR as well when the repository variable AWS_ROLE_ARN is set (the same GitHub OIDC role as the deploy workflow;
 # the ECR repository comes from cloud/terraform/ecr.tf). Neither push has been run.
@@ -29,7 +33,7 @@ jobs:
           tags: type=match,pattern=geoedge-v(.*),group=1
       - uses: docker/build-push-action@v6
         with:
-          context: geoedge
+          context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -57,7 +61,7 @@ jobs:
         run: echo "version=${GITHUB_REF_NAME#geoedge-v}" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
-          context: geoedge
+          context: .
           push: true
           # The repository name is <project>-<environment>/fleet (cloud/terraform/ecr.tf); tags there are immutable.
           tags: ${{ steps.ecr.outputs.registry }}/geoedge-dev/fleet:${{ steps.tag.outputs.version }}

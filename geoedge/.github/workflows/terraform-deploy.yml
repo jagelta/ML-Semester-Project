@@ -1,9 +1,13 @@
 name: geoedge-terraform-deploy
 
+# These workflows are written for GeoEdge as a repository of its own: every path is relative to the geoedge folder.
+# GitHub reads workflows only from the root of a repository, so they do not run while GeoEdge is a subfolder of another
+# repository. To use them, make geoedge its own repository (or copy them to a repository root and prefix the paths).
+#
 # Manual. The whole job (plan included) waits until a reviewer approves the "dev" environment in GitHub
 # (Settings > Environments > dev > Required reviewers); the apply step also needs the "apply" input. AWS access comes from
 # OIDC: no stored AWS keys.
-# One-time setup: run geoedge/cloud/terraform/bootstrap, then set the repository variables AWS_ROLE_ARN, TF_STATE_BUCKET,
+# One-time setup: run cloud/terraform/bootstrap, then set the repository variables AWS_ROLE_ARN, TF_STATE_BUCKET,
 # BUDGET_EMAIL and (optionally) DEVICE_IDS (a JSON list) and AWS_REGION (default us-east-2). None of these are secrets.
 # This workflow has never been run.
 on:
@@ -36,7 +40,7 @@ jobs:
       TF_VAR_device_ids: ${{ vars.DEVICE_IDS || '[]' }}   # e.g. ["arm-0001","arm-0002"]
     defaults:
       run:
-        working-directory: geoedge/cloud/terraform
+        working-directory: cloud/terraform
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -51,7 +55,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - name: Build the Lambda packages
         run: python3 cloud/scripts/build_lambda.py
-        working-directory: geoedge
+        working-directory: ${{ github.workspace }}
       - name: Init with the remote state bucket
         run: |
           printf 'terraform {\n  backend "s3" {}\n}\n' > backend.tf

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Smoke test for the local overlay on a cluster that already has it applied (see .github/workflows/geoedge-k8s.yml).
+# Smoke test for the local overlay on a cluster that already has it applied (see .github/workflows/k8s.yml).
 # Checks that the broker and the fleet become ready, that the fleet really publishes (its own counter goes up), that
 # the 20-device backfill job finishes, and that the Prometheus endpoint answers. Exits non-zero on the first failure.
 set -eu
