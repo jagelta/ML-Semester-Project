@@ -78,6 +78,25 @@ class K8sStatic(unittest.TestCase):
         self.assertIn("ACCOUNT_ID", aws)               # a placeholder, not somebody's account number
         self.assertNotRegex(aws, r"\b\d{12}\b")
 
+    def test_the_broker_config_comes_from_the_configmap_mounted_where_the_image_looks(self):
+        # the image starts `mosquitto -c /mosquitto/config/mosquitto.conf`; the ConfigMap must provide exactly that file
+        broker = next(d for _, d in workloads() if d["metadata"]["name"] == "broker")
+        c = broker["spec"]["template"]["spec"]["containers"][0]
+        self.assertNotIn("command", c)
+        mounts = {m["name"]: m for m in c["volumeMounts"]}
+        self.assertEqual(mounts["config"]["mountPath"], "/mosquitto/config")
+        self.assertTrue(mounts["config"]["readOnly"])
+        cm = next(d for d in load_yaml_docs(BASE / "broker.yaml") if d and d.get("kind") == "ConfigMap")
+        self.assertEqual(set(cm["data"]), {"mosquitto.conf"})
+        self.assertIn("listener 1883", cm["data"]["mosquitto.conf"])
+
+    def test_the_broker_image_is_pinned_to_a_version_that_was_checked(self):
+        # not the floating `:2`, so a run is repeatable (2.0.23 and 2.1.4 behaved the same in kind: see docs/KUBERNETES.md)
+        broker = next(d for _, d in workloads() if d["metadata"]["name"] == "broker")
+        image = broker["spec"]["template"]["spec"]["containers"][0]["image"]
+        self.assertRegex(image, r"^eclipse-mosquitto:2\.0\.\d+$")
+        self.assertIn(image, (ROOT / "docker-compose.yml").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,9 @@ The C++ core has no third-party libraries and no heap allocation in the per-fram
 Python (PyTorch) is used only to train the neural detector and to analyse results.
 Everything above is simulation except the one real-data analysis described under "Real data".
 
+**Live demo: <https://ritik7nehra.github.io/GeoEdge/>**: the same C++ compiled to WebAssembly, running in your browser, simulated data
+(`docs/HOSTING.md`).
+
 ![viewer](docs/viewer.png)
 
 ## Run it (macOS or Linux)
@@ -159,8 +162,8 @@ complete it. The devices are simulated; **nothing has been deployed to AWS**.
 | Alert lifecycle: 20 damaging messages give 1 alert and 1 e-mail | **Verified against fakes**; not DynamoDB, not AWS | `cloud/tests/test_alertstore.py`, `scripts/drills/alert_storm.py`, `docs/ALERTS.md` |
 | Terraform: fmt, validate, plan-time tests | **Verified** locally (OpenTofu, mocked provider) | `docs/evidence/local-checks.md` |
 | Terraform plan / apply, IoT, Firehose, Lambda, API on AWS | **Not run** | `docs/CLOUD.md` status table |
-| Docker image, Compose, Prometheus, Grafana, kind | **Written, not run** (no Docker here) | `Dockerfile`, `observability/`, `k8s/` |
-| GitHub Actions workflows | **Written, never executed.** They sit in this folder, so GitHub does not run them while GeoEdge is a subfolder of another repository | `.github/workflows/*.yml` |
+| Docker image, kind | **Run in GitHub Actions, not on this Mac**: the image builds and runs, and the broker, the fleet and a 20-device backfill start on a throwaway kind cluster and pass the smoke test. Compose and Grafana: **not run**. Prometheus rules: checked with `promtool` in CI | `Dockerfile`, `observability/`, `k8s/` |
+| GitHub Actions workflows | **Run in the standalone repository** (github.com/Ritik7nehra/GeoEdge): `geoedge-ci`, `geoedge-k8s` and `pages` pass. They do not run from this folder inside a larger repository. The manual deploy workflow has not run | `.github/workflows/*.yml` |
 | Data-quality checks (`make data-quality`) | **Verified** on the local lake layout | `docs/DATA.md`, `cloud/tests/test_data_quality.py` |
 | dbt models, Iceberg compaction | **Written, not run** | `data/dbt/`, `cloud/athena/compaction.sql` |
 | Fifth fiber | **Simulation, one cross-section only** | `docs/FIFTH_FIBER.md`, `results/fifth_fiber.md` |

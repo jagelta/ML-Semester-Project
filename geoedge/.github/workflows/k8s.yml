@@ -35,11 +35,22 @@ jobs:
           tags: geoedge-fleet:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The Ubuntu 26.04 runner image ships an enforced AppArmor profile for /usr/sbin/mosquitto that only lets it read
+      # /etc/mosquitto. AppArmor applies it to the process in the pod too, so the broker dies with "Unable to open config file"
+      # for every -c path (kernel log: apparmor="DENIED" operation="open" profile="mosquitto"). Found with strace and dmesg in a
+      # temporary workflow; see docs/KUBERNETES.md. Unloading it affects only this throwaway runner.
+      - name: Remove the runner's AppArmor profile for mosquitto
+        run: |
+          sudo grep -i mosquitto /sys/kernel/security/apparmor/profiles || echo "no mosquitto profile loaded"
+          echo -n mosquitto | sudo tee /sys/kernel/security/apparmor/.remove >/dev/null || echo "could not remove it"
+          sudo grep -i mosquitto /sys/kernel/security/apparmor/profiles || echo "no mosquitto profile loaded now"
       - uses: helm/kind-action@v1
         with:
           cluster_name: geoedge
       - name: Load the image into the cluster
         run: kind load docker-image geoedge-fleet:ci --name geoedge
+      - name: Create the namespace (a server-side dry run of namespaced objects needs it to exist already)
+        run: kubectl apply -f k8s/base/namespace.yaml
       - name: Server-side dry run (the API server validates every object)
         run: kubectl apply --dry-run=server -k k8s/overlays/local
       - name: Apply
